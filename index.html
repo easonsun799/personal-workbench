@@ -174,7 +174,7 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
   <div class="field" style="margin-bottom:14px"><label for="cloudPassword">密码</label><input id="cloudPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="至少 8 位"></div>
   <div class="modal-actions" style="margin-top:0"><button type="submit" class="btn primary-btn" id="cloudSignInBtn">登录</button><button type="button" class="btn secondary" id="cloudSignUpBtn">注册新账号</button><span class="spacer"></span><button type="button" class="btn secondary" data-close="cloudAuthModal">取消</button></div>
 </form>
-<div class="report-hint">登录后会先合并本设备已有数据与云端数据；不会清空现有任务。请不要与他人共用此账号。</div>
+<div class="report-hint">登录后会先合并本设备已有数据与云端数据；不会清空现有任务。首次注册前，请先在 Supabase 的 Authentication → URL Configuration 中把本工作台地址加入允许回跳地址。请不要与他人共用此账号。</div>
 </section></div>
 <div class="modal-backdrop" id="infoModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
 <div class="modal-head"><div><h2 id="infoTitle">资讯与任务提醒</h2><p>集中查看逾期、到期和执行状态提醒。</p></div><button class="close" data-close="infoModal">×</button></div>
@@ -193,7 +193,7 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
 </section></div>
 <div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
 (() => {
   const KEY='personal_workbench_v1';
