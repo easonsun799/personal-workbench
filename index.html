@@ -79,6 +79,80 @@ body.dark #cloudSyncBtn.cloud-warning{background:#4a3a27;color:#f1c77e;border-co
 @media(max-width:650px){.actionbar{flex-wrap:nowrap;overflow-x:auto;padding:10px 0 8px;scrollbar-width:thin}.actionbar .soft-btn,.actionbar .primary{flex:none}.actionbar-spacer{display:none}.quadrant-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quadrant-card{min-height:88px;padding:10px}.quadrant-card b{right:10px;top:10px;font-size:18px}.quadrant-head{flex-wrap:wrap}.app{padding:12px}.topbar{gap:9px}.brand{min-width:auto}.brand-title{font-size:14px}.brand-date{font-size:10px}.tabs{order:3;width:100%;justify-content:space-between}.tab{flex:1;padding:8px 6px}.stats{order:2;margin-left:auto}.stat-pill{padding:7px 8px;font-size:10px}.stat-pill b{font-size:11px}.timer{order:4;width:100%;justify-content:space-between}.header-actions{order:5;margin-left:0;width:100%;overflow:auto}.toolbar{padding:12px 0}.search{width:100%;order:1}.view-switch{order:2}.filters{order:3}.toolbar-right{order:4;margin-left:0;width:100%;justify-content:space-between}.board{display:flex;overflow-x:auto;align-items:stretch;padding-bottom:8px;scroll-snap-type:x mandatory}.column{min-width:84vw;scroll-snap-align:start;min-height:350px}.list-view{overflow-x:auto}.list-view table{min-width:780px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.modal{padding:18px}.review-stats{gap:6px}.review-stat{padding:9px}.review-stat b{font-size:17px}}
 body.dark{--bg:#111827;--surface:rgba(31,41,59,.9);--surface-solid:#1f293b;--text:#e9eef7;--muted:#a0aec0;--line:#344154;--shadow:0 8px 28px rgba(0,0,0,.2);background:radial-gradient(ellipse at 12% 8%,#1d3657 0,transparent 32%),radial-gradient(ellipse at 88% 2%,#33284e 0,transparent 30%),#111827;color:var(--text)}
 body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.dark .column,body.dark .list-view{background:rgba(31,41,59,.78);border-color:#35445a}body.dark .tab.active,body.dark .task,body.dark .modal{background:#202c40;color:#e9eef7;border-color:#35445a}body.dark .tab,body.dark .timer-label,body.dark .column-title,body.dark .task-title{color:#e0e8f5}body.dark .task-desc,body.dark .task-more,body.dark .modal-head p{color:#a0aec0}body.dark .quick-add,body.dark .search input,body.dark .wip-control input,body.dark .field input,body.dark .field select,body.dark .field textarea{background:#182337;border-color:#394960;color:#e9eef7}body.dark .empty{border-color:#3d4c63;color:#a0aec0}body.dark .task-actions button,body.dark .icon-btn,body.dark .close,body.dark .btn.secondary{background:#2e3b51;color:#c4d0e2}body.dark .list-view th,body.dark .list-view td{background:#202c40;color:#c4d0e2;border-color:#36445a}body.dark .report-item,body.dark .review-stat{background:#2a3850}body.dark .footer-note{color:#8392a8}
+
+/* GitHub-only quadrant workspace */
+.quadrant-board{display:none;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(2,minmax(290px,1fr));gap:14px;min-height:calc(100vh - 250px)}
+.quadrant-column{display:flex;flex-direction:column;min-width:0;min-height:290px;padding:14px;border:1px solid rgba(255,255,255,.88);border-radius:22px;background:rgba(255,255,255,.4);box-shadow:0 5px 18px rgba(42,64,101,.035);backdrop-filter:blur(10px);transition:.15s}
+.quadrant-column.drag-over{outline:2px dashed #7fa9e8;outline-offset:-7px;filter:saturate(1.08)}
+.quadrant-column-head{display:flex;align-items:center;gap:8px;min-height:26px;padding:1px 1px 12px}
+.quadrant-column-head strong{font-size:13px;font-weight:780;white-space:nowrap}
+.quadrant-column-head .q-dot{width:9px;height:9px;flex:none;border-radius:50%;background:#e15c5c}
+.quadrant-column-head .q-sub{color:#8591a2;font-size:10px;white-space:nowrap}
+.quadrant-column-head .q-count{display:inline-flex;min-width:20px;height:20px;align-items:center;justify-content:center;border-radius:10px;background:rgba(255,255,255,.72);color:#738094;font-size:10px}
+.quadrant-column-head .mini-btn{margin-left:auto;flex:none}
+.quadrant-task-list{display:flex;flex-direction:column;gap:9px;flex:1;min-height:68px}
+.quadrant-drop-hint{display:grid;place-items:center;min-height:68px;padding:12px;border:1px dashed rgba(143,158,180,.38);border-radius:14px;color:#98a4b4;font-size:10px;text-align:center}
+.qb-q1{background:linear-gradient(145deg,rgba(255,239,237,.73),rgba(255,255,255,.4))}
+.qb-q2{background:linear-gradient(145deg,rgba(255,245,229,.8),rgba(255,255,255,.42))}
+.qb-q3{background:linear-gradient(145deg,rgba(235,244,255,.83),rgba(255,255,255,.42))}
+.qb-q4{background:linear-gradient(145deg,rgba(240,244,247,.8),rgba(236,250,247,.45))}
+.qb-q1 .q-dot{background:#e15c5c}.qb-q2 .q-dot{background:#ec8a25}.qb-q3 .q-dot{background:#4289df}.qb-q4 .q-dot{background:#9aa5b4}
+body.dark .quadrant-column{background:rgba(31,41,59,.78);border-color:#35445a}
+body.dark .qb-q1{background:linear-gradient(145deg,rgba(83,45,51,.7),rgba(31,41,59,.7))}
+body.dark .qb-q2{background:linear-gradient(145deg,rgba(83,64,39,.7),rgba(31,41,59,.7))}
+body.dark .qb-q3{background:linear-gradient(145deg,rgba(39,61,91,.7),rgba(31,41,59,.7))}
+body.dark .qb-q4{background:linear-gradient(145deg,rgba(49,59,75,.7),rgba(31,41,59,.7))}
+body.dark .quadrant-drop-hint{border-color:#53627a;color:#8190a7}
+
+/* Screenshot-inspired news push drawer */
+.news-backdrop{position:fixed;inset:0;z-index:40;display:none;justify-content:flex-end;background:rgba(31,43,64,.28);backdrop-filter:blur(7px)}
+.news-backdrop.show{display:flex}
+.news-drawer{display:flex;flex-direction:column;width:min(440px,100vw);height:100%;background:#f7f8fb;border-left:1px solid rgba(255,255,255,.8);box-shadow:-18px 0 60px rgba(20,35,64,.18);animation:newsSlide .18s ease-out}
+@keyframes newsSlide{from{transform:translateX(28px);opacity:.7}to{transform:translateX(0);opacity:1}}
+.news-drawer-head{display:flex;align-items:center;gap:8px;min-height:58px;padding:10px 15px;border-bottom:1px solid #e8ebf0;background:rgba(255,255,255,.8)}
+.news-title-wrap{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.news-title-wrap strong{font-size:15px}.local-pill{border-radius:10px;background:#eef1f5;color:#7b8798;font-size:10px;padding:4px 7px}
+.news-drawer-content{overflow:auto;flex:1;padding:14px 15px 22px}
+.news-settings{padding:0 0 13px;border-bottom:1px solid #e1e5ec;margin-bottom:13px}
+.news-section-title{font-size:12px;font-weight:750;margin-bottom:8px;color:#303d51}
+.news-inline{display:flex;align-items:center;gap:7px}.news-inline input{min-width:0;flex:1;width:100%;border:1px solid #e0e6ee;border-radius:10px;background:white;padding:10px 11px;font-size:11px;color:#34445c}
+.news-inline .btn{padding:9px 11px;white-space:nowrap}
+.news-script-row{margin-top:8px}.news-script-row textarea{width:100%;min-height:116px;resize:vertical;border:1px solid #e0e6ee;border-radius:11px;padding:10px;background:white;color:#47546a;font:10px/1.5 ui-monospace,SFMono-Regular,Consolas,monospace}
+.news-script-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:7px}.news-script-actions .report-hint{flex:1;min-width:160px}
+.news-security-note{font-size:10px;line-height:1.6;color:#8a96a7;margin:8px 0 0}
+.news-manual{padding:0 0 13px;border-bottom:1px solid #e1e5ec}
+.news-manual-row input{flex:1;min-width:0}
+.news-filterbar{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:11px 0}
+.news-filter-tabs{display:flex;gap:3px;padding:4px;background:#e9edf3;border-radius:11px}
+.news-filter-tabs button{padding:7px 10px;border-radius:8px;background:transparent;color:#647187;font-size:11px}
+.news-filter-tabs button.active{background:white;color:#28364c;font-weight:750;box-shadow:0 1px 5px rgba(30,50,80,.06)}
+.news-filterbar .btn{padding:7px 9px;font-size:10px;white-space:nowrap}
+.news-source-status{font-size:10px;color:#8793a4;padding:2px 0 9px}
+.news-list{display:flex;flex-direction:column;gap:9px}
+.news-card{padding:12px 12px 11px;border:1px solid #e8ecf2;border-radius:13px;background:white;box-shadow:0 2px 7px rgba(35,51,76,.025)}
+.news-card.is-read{opacity:.68}.news-card-title{font-size:12px;line-height:1.5;font-weight:750;color:#2d3b51;text-decoration:none}.news-card-summary{font-size:10px;line-height:1.6;color:#79869a;margin-top:6px;white-space:pre-line}
+.news-card-meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:9px;color:#95a0af}
+.news-card-actions{display:flex;gap:6px;margin-top:9px}.news-card-actions button{background:#f1f4f8;color:#65758b;padding:5px 8px;border-radius:7px;font-size:10px}
+.github-sync-status{font-size:11px;line-height:1.6;border-radius:11px;padding:10px 12px;background:#f3f6fa;color:#69778b}
+.github-sync-help{font-size:11px;line-height:1.75;color:#748196;background:#f7f9fc;border-radius:12px;padding:12px;margin-top:13px}
+.github-sync-help code{background:#e9edf3;padding:2px 4px;border-radius:4px}
+body.dark .news-drawer{background:#182337;border-color:#35445a}
+body.dark .news-drawer-head{background:#202c40;border-color:#35445a}
+body.dark .news-title-wrap strong,body.dark .news-section-title,body.dark .news-card-title{color:#e0e7f1}
+body.dark .local-pill,body.dark .news-filter-tabs,body.dark .news-filter-tabs button{background:#2a3950;color:#aebbd0}
+body.dark .news-filter-tabs button.active{background:#3a4b65;color:#f1f5fa}
+body.dark .news-inline input,body.dark .news-script-row textarea,body.dark .news-card{background:#202c40;border-color:#35445a;color:#d4deeb}
+body.dark .news-card-summary,body.dark .news-card-meta,body.dark .news-source-status,body.dark .news-security-note{color:#9cabc0}
+body.dark .news-settings,body.dark .news-manual{border-color:#35445a}
+body.dark .news-card-actions button{background:#2a3950;color:#bdc9d9}
+body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;color:#bdc9d9}
+@media(max-width:760px){
+  .quadrant-board{grid-template-columns:1fr;grid-template-rows:auto;min-height:auto}
+  .quadrant-column{min-height:230px}
+  .news-drawer{width:100vw}
+  .news-drawer-head{padding:9px 11px}
+  .news-drawer-content{padding:12px}
+}
+
 </style>
 </head>
 <body>
@@ -94,10 +168,10 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
   </header>
   <section class="actionbar" aria-label="工作台快捷操作">
     <button class="primary" id="newTaskBtn">＋ 新建 <span class="key-hint">N</span></button>
-    <button class="soft-btn" id="infoBtn" title="查看提醒和工作台资讯">▣ 资讯 <b class="notice-badge" id="infoBadge" hidden>0</b></button>
+    <button class="soft-btn" id="infoBtn" title="打开资讯推送">▣ 资讯推送 <b class="notice-badge" id="infoBadge" hidden>0</b></button>
     <button class="soft-btn" id="reviewBtn">复盘与日报 / 年度汇总</button>
     <button class="soft-btn" id="archiveBtn">归档</button>
-    <button class="soft-btn" id="cloudSyncBtn">☁ 云同步</button>
+    <button class="soft-btn" id="githubSyncBtn">☁ GitHub 同步</button>
     <span class="actionbar-spacer"></span>
     <button class="soft-btn" id="exportBtn" title="导出 JSON 备份">↓ 导出 JSON 备份</button>
     <button class="soft-btn" id="importBtn" title="导入 JSON 备份">↑ 导入 JSON 备份</button>
@@ -105,21 +179,12 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
     <input type="file" id="importFile" accept="application/json,.json" hidden>
   </section>
   <section class="toolbar">
-    <div class="view-switch"><button class="active" data-view="board">看板视图</button><button data-view="list">列表视图</button></div>
+    <div class="view-switch"><button class="active" data-view="board">看板视图</button><button data-view="quadrant">四象限</button><button data-view="list">列表视图</button></div>
     <div class="search"><span>⌕</span><input id="searchInput" placeholder="搜索任务…（按 / 聚焦）" autocomplete="off"></div>
     <div class="filters" id="filters"><button class="filter active" data-filter="all">全部</button><button class="filter" data-filter="mit">★ MIT</button><button class="filter urgent" data-filter="urgent"><i class="dot"></i>紧急</button><button class="filter high" data-filter="high"><i class="dot"></i>高</button><button class="filter medium" data-filter="medium"><i class="dot"></i>中</button><button class="filter low" data-filter="low"><i class="dot"></i>低</button></div>
     <div class="toolbar-right"><span class="cloud-label">● 本地自动保存</span><label class="wip-control">WIP 上限 <input id="wipLimit" type="number" min="1" max="9" value="3"></label></div>
   </section>
-  <section class="quadrant-panel" id="quadrantPanel" aria-label="四象限任务矩阵">
-    <div class="quadrant-head"><strong>四象限任务矩阵</strong><span>按重要程度与紧急程度安排先后</span><button class="quadrant-reset active" data-quadrant="all">显示全部 <b id="qCountAll">0</b></button></div>
-    <div class="quadrant-grid">
-      <button class="quadrant-card q1" data-quadrant="q1"><span class="q-code">Q1 · DO FIRST</span><span class="q-name">重要且紧急</span><span class="q-hint">优先处理 · 立即行动</span><b id="qCount-q1">0</b></button>
-      <button class="quadrant-card q2" data-quadrant="q2"><span class="q-code">Q2 · SCHEDULE</span><span class="q-name">重要不紧急</span><span class="q-hint">安排计划 · 长期投入</span><b id="qCount-q2">0</b></button>
-      <button class="quadrant-card q3" data-quadrant="q3"><span class="q-code">Q3 · DELEGATE</span><span class="q-name">紧急不重要</span><span class="q-hint">减少打断 · 尝试委派</span><b id="qCount-q3">0</b></button>
-      <button class="quadrant-card q4" data-quadrant="q4"><span class="q-code">Q4 · ELIMINATE</span><span class="q-name">不重要不紧急</span><span class="q-hint">限制投入 · 考虑删除</span><b id="qCount-q4">0</b></button>
-    </div>
-  </section>
-  <main>
+    <main>
     <section class="board" id="board">
       <div class="column" data-status="inbox"><div class="column-head"><span class="col-dot"></span><span class="column-title">待办箱</span><span class="count" id="count-inbox">0</span><div class="col-actions"><button class="mini-btn" title="快速添加" data-add="inbox">＋</button></div></div><button class="quick-add" data-add="inbox">＋ 收集临时想法和待办事项</button><div class="task-list" id="list-inbox"></div></div>
       <div class="column" data-status="today"><div class="column-head"><span class="col-dot"></span><span class="column-title">今日聚焦</span><span class="count" id="count-today">0</span><div class="col-actions"><button class="mini-btn" title="添加今日任务" data-add="today">＋</button></div></div><button class="quick-add" data-add="today">＋ 添加今天要推进的事</button><div class="task-list" id="list-today"></div></div>
@@ -127,6 +192,25 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
       <div class="column" data-status="done"><div class="column-head"><span class="col-dot"></span><span class="column-title">已完成</span><span class="count" id="count-done">0</span><div class="col-actions"><button class="mini-btn" title="归档已完成" id="archiveDoneBtn">归</button></div></div><button class="quick-add" data-add="done">＋ 记录已完成事项</button><div class="task-list" id="list-done"></div></div>
     </section>
     <section class="list-view" id="listView"><table><thead><tr><th>任务</th><th>四象限</th><th>空间</th><th>状态</th><th>优先级</th><th>截止日期</th><th>操作</th></tr></thead><tbody id="tableBody"></tbody></table></section>
+    <section class="quadrant-board" id="quadrantBoard" aria-label="四象限任务看板">
+      <div class="quadrant-column qb-q1" data-quadrant-drop="q1">
+        <div class="quadrant-column-head"><span class="q-dot"></span><strong>P0 · 紧急且重要</strong><span class="q-sub">立刻推进</span><b class="q-count" id="qBoardCount-q1">0</b><button class="mini-btn" data-add-quadrant="q1" title="在 P0 新建任务">＋</button></div>
+        <div class="quadrant-task-list" id="qBoardList-q1"><div class="quadrant-drop-hint">拖拽卡片到此象限以调整优先级</div></div>
+      </div>
+      <div class="quadrant-column qb-q2" data-quadrant-drop="q2">
+        <div class="quadrant-column-head"><span class="q-dot"></span><strong>P1 · 重要不紧急</strong><span class="q-sub">安排时间块</span><b class="q-count" id="qBoardCount-q2">0</b><button class="mini-btn" data-add-quadrant="q2" title="在 P1 新建任务">＋</button></div>
+        <div class="quadrant-task-list" id="qBoardList-q2"><div class="quadrant-drop-hint">拖拽卡片到此象限以调整优先级</div></div>
+      </div>
+      <div class="quadrant-column qb-q3" data-quadrant-drop="q3">
+        <div class="quadrant-column-head"><span class="q-dot"></span><strong>P2 · 紧急不重要</strong><span class="q-sub">限时快速处理</span><b class="q-count" id="qBoardCount-q3">0</b><button class="mini-btn" data-add-quadrant="q3" title="在 P2 新建任务">＋</button></div>
+        <div class="quadrant-task-list" id="qBoardList-q3"><div class="quadrant-drop-hint">拖拽卡片到此象限以调整优先级</div></div>
+      </div>
+      <div class="quadrant-column qb-q4" data-quadrant-drop="q4">
+        <div class="quadrant-column-head"><span class="q-dot"></span><strong>P3 · 不紧急不重要</strong><span class="q-sub">酌情延后/舍弃</span><b class="q-count" id="qBoardCount-q4">0</b><button class="mini-btn" data-add-quadrant="q4" title="在 P3 新建任务">＋</button></div>
+        <div class="quadrant-task-list" id="qBoardList-q4"><div class="quadrant-drop-hint">拖拽卡片到此象限以调整优先级</div></div>
+      </div>
+    </section>
+
   </main>
   <div class="footer-note">把任务从“想做”推进到“完成” · 每天只聚焦少数真正重要的事</div>
 </div>
@@ -166,314 +250,92 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
 </section></div>
 <div class="modal-backdrop" id="reportsModal"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>复盘记录</h2><p>持续积累可复用的经验。</p></div><button class="close" data-close="reportsModal">×</button></div><div class="report-list" id="reportsList"></div><div class="modal-actions"><span class="spacer"></span><button class="btn secondary" data-close="reportsModal">关闭</button><button class="btn primary-btn" id="exportReportsBtn">导出日报</button></div></section></div>
 <div class="modal-backdrop" id="archiveModal"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>归档任务</h2><p>归档后不再出现在主看板，可随时恢复。</p></div><button class="close" data-close="archiveModal">×</button></div><div class="report-list" id="archiveList"></div><div class="modal-actions"><span class="spacer"></span><button class="btn secondary" data-close="archiveModal">关闭</button></div></section></div>
-<div class="modal-backdrop" id="cloudAuthModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="cloudAuthTitle">
-<div class="modal-head"><div><h2 id="cloudAuthTitle">登录个人工作台</h2><p>使用同一个邮箱账号，在电脑和手机之间同步数据。</p></div><button class="close" data-close="cloudAuthModal">×</button></div>
-<div id="cloudAuthMessage" class="cloud-explain" style="margin:0 0 13px">首次使用请注册账号。注册后可能需要先到邮箱点击验证链接。</div>
-<form id="cloudAuthForm">
-  <div class="field" style="margin-bottom:12px"><label for="cloudEmail">邮箱</label><input id="cloudEmail" type="email" required autocomplete="email" placeholder="请输入常用邮箱"></div>
-  <div class="field" style="margin-bottom:14px"><label for="cloudPassword">密码</label><input id="cloudPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="至少 8 位"></div>
-  <div class="modal-actions" style="margin-top:0"><button type="submit" class="btn primary-btn" id="cloudSignInBtn">登录</button><button type="button" class="btn secondary" id="cloudSignUpBtn">注册新账号</button><span class="spacer"></span><button type="button" class="btn secondary" data-close="cloudAuthModal">取消</button></div>
-</form>
-<div class="report-hint">登录后会先合并本设备已有数据与云端数据；不会清空现有任务。首次注册前，请先在 Supabase 的 Authentication → URL Configuration 中把本工作台地址加入允许回跳地址。请不要与他人共用此账号。</div>
-</section></div>
-<div class="modal-backdrop" id="infoModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
-<div class="modal-head"><div><h2 id="infoTitle">资讯与任务提醒</h2><p>集中查看逾期、到期和执行状态提醒。</p></div><button class="close" data-close="infoModal">×</button></div>
-<div class="notice-list" id="noticeList"></div>
-<div class="modal-actions"><span class="spacer"></span><button class="btn secondary" data-close="infoModal">关闭</button></div>
-</section></div>
-<div class="modal-backdrop" id="cloudSyncModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="cloudSyncTitle">
-<div class="modal-head"><div><h2 id="cloudSyncTitle">云同步</h2><p>查看当前数据保存方式与同步状态。</p></div><button class="close" data-close="cloudSyncModal">×</button></div>
-<div class="cloud-status" id="cloudSyncStatus">● 尚未登录，当前仅保存在本设备</div>
-<div class="cloud-explain" style="margin-top:13px">
-  <strong id="cloudAccountEmail">当前保存方式：本地浏览器存储</strong><br>
-  登录后，任务、四象限分类、日报、专注记录和设置将同步到你的 Supabase 私有数据库。其他设备登录同一账号即可读取和更新。<br><br>
-  <span id="cloudSyncDetail">云端数据库已配置行级安全策略；未登录用户无法读取个人记录。</span>
+
+<div class="news-backdrop" id="newsDrawerBackdrop">
+  <aside class="news-drawer" role="dialog" aria-modal="true" aria-labelledby="newsDrawerTitle">
+    <header class="news-drawer-head">
+      <div class="news-title-wrap"><strong id="newsDrawerTitle">▣ 资讯推送</strong><span class="local-pill">本地</span></div>
+      <button class="icon-btn" id="newsRefreshBtn" title="刷新资讯">↻</button>
+      <button class="soft-btn" id="newsSettingsToggle">接入设置</button>
+      <button class="close" id="newsCloseBtn" aria-label="关闭">×</button>
+    </header>
+    <div class="news-drawer-content">
+      <section class="news-settings" id="newsSettingsSection">
+        <div class="news-section-title">方式 A：外部资讯 JSON 地址（可选）</div>
+        <div class="news-inline">
+          <input id="newsFeedUrl" type="url" placeholder="https://example.com/news.json（需允许跨域 CORS）">
+          <button class="btn primary-btn" id="newsSaveFeedUrl">保存</button>
+        </div>
+        <div class="news-section-title" style="margin-top:13px">方式 B：从你的手机推送脚本同步到这里（推荐）</div>
+        <div class="news-inline">
+          <input id="newsGistId" type="text" placeholder="GitHub Gist ID">
+          <button class="btn secondary" id="newsSaveGistId">保存</button>
+        </div>
+        <div class="news-script-row"><textarea id="newsPushScript" readonly spellcheck="false" aria-label="手机资讯推送脚本"></textarea></div>
+        <div class="news-script-actions"><button class="btn secondary" id="newsCopyScript">复制推送脚本</button><span class="report-hint">脚本中的 GitHub Token 只填写在你自己的手机快捷指令中，不会写入网页。</span></div>
+        <p class="news-security-note">提示：GitHub Secret Gist 是“知道链接即可访问”，不等于私有仓库。资讯可以放入 Gist，请勿推送私人任务、密码或敏感信息。</p>
+      </section>
+      <section class="news-manual">
+        <div class="news-section-title">手动添加—条测试/自选资讯</div>
+        <div class="news-inline news-manual-row">
+          <input id="newsManualTitle" type="text" placeholder="资讯标题...">
+          <input id="newsManualUrl" type="url" placeholder="链接（可选）">
+          <button class="btn primary-btn" id="newsManualAdd">添加</button>
+        </div>
+      </section>
+      <div class="news-filterbar">
+        <div class="news-filter-tabs">
+          <button class="active" data-news-filter="all">全部</button>
+          <button data-news-filter="unread">未读</button>
+          <button data-news-filter="favorite">★ 收藏</button>
+        </div>
+        <button class="btn secondary" id="newsMarkAllRead">全部标为已读</button>
+      </div>
+      <div class="news-source-status" id="newsSourceStatus">尚未加载资讯。请设置 JSON 地址或 Gist ID，也可以手动添加。</div>
+      <div class="news-list" id="newsList"></div>
+    </div>
+  </aside>
 </div>
-<div class="modal-actions"><button class="btn secondary" id="cloudBackupBtn">导出 JSON 备份</button><button class="btn primary-btn" id="cloudSyncNowBtn">立即同步</button><button class="btn danger" id="cloudSignOutBtn" style="display:none">退出登录</button><span class="spacer"></span><button class="btn secondary" data-close="cloudSyncModal">关闭</button></div>
+
+<div class="modal-backdrop" id="githubSyncModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="githubSyncTitle">
+  <div class="modal-head"><div><h2 id="githubSyncTitle">GitHub 私有仓库同步</h2><p>用你自己的私有仓库存储个人任务数据，不依赖 Supabase。</p></div><button class="close" data-close="githubSyncModal">×</button></div>
+  <div class="github-sync-status" id="githubSyncStatus">尚未配置 GitHub 同步；当前数据保存在本机浏览器。</div>
+  <div class="form-grid" style="margin-top:14px">
+    <div class="field"><label for="githubRepoOwner">仓库所有者</label><input id="githubRepoOwner" value="easonsun799" autocomplete="off"></div>
+    <div class="field"><label for="githubRepoName">私有仓库名称</label><input id="githubRepoName" value="personal-workbench-data" autocomplete="off"></div>
+    <div class="field"><label for="githubRepoBranch">分支</label><input id="githubRepoBranch" value="main" autocomplete="off"></div>
+    <div class="field"><label for="githubDataPath">数据文件路径</label><input id="githubDataPath" value="data/workbench.json" autocomplete="off"></div>
+    <div class="field full"><label for="githubFineToken">Fine-grained Personal Access Token</label><input id="githubFineToken" type="password" placeholder="github_pat_..." autocomplete="off"></div>
+  </div>
+  <div class="github-sync-help">
+    <b>令牌权限要求：</b>只授权你专门创建的私有仓库，Repository permissions → Contents → Read and write。令牌仅保存在当前浏览器的本地存储，不会写入网页源码或 JSON 备份。手机、另一台电脑需要分别填写同一令牌。
+    <br><br><b>第一次使用：</b>先创建一个名称为 <code>personal-workbench-data</code> 的 <b>Private</b> 仓库，再创建仅授权该仓库的 Fine-grained Token。
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+      <a class="btn secondary" href="https://github.com/new" target="_blank" rel="noopener">创建私有数据仓库 ↗</a>
+      <a class="btn secondary" href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">创建 Fine-grained Token ↗</a>
+    </div>
+  </div>
+  <div class="modal-actions">
+    <button class="btn secondary" id="githubDisconnectBtn">清除本机令牌</button>
+    <span class="spacer"></span>
+    <button class="btn primary-btn" id="githubConnectBtn">保存并同步</button>
+    <button class="btn secondary" data-close="githubSyncModal">关闭</button>
+  </div>
 </section></div>
 <div class="toast" id="toast"></div>
+<div class="toast" id="toast"></div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
 <script>
 (() => {
   const KEY='personal_workbench_v1';
   const $=id=>document.getElementById(id);
   const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const uid=()=>`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`;
-  const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light'});
+  const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsItems:[],newsConfig:{feedUrl:'',gistId:''},newsFilter:'all'});
   let data=load();let activeArea='all',activeFilter='all',activeView='board',activeQuadrant='all',searchTerm='';
 
-  // Supabase cloud sync: per-record merge with soft-deletes and Realtime.
-  const SUPABASE_URL='https://cqdglqcysbacajbufays.supabase.co';
-  const SUPABASE_PUBLISHABLE_KEY='sb_publishable_96Ne88RWcNAdUscznYYUlQ_WFFHAF_n';
-  const CLOUD_TABLE='workbench_records';
-  let cloudClient=null,cloudUser=null,cloudReady=false,cloudChannel=null,cloudSyncTimer=null,cloudSyncRunning=false,cloudSyncAgain=false,applyingRemote=false;
-  let cloudActivationPromise=null,cloudActivatingUserId=null;
-
-  function setCloudStatus(message,kind=''){
-    const el=$('cloudSyncStatus');if(el)el.textContent=message;
-    const btn=$('cloudSyncBtn');
-    if(btn){
-      btn.classList.toggle('cloud-connected',kind==='ok');
-      btn.classList.toggle('cloud-warning',kind==='warn');
-      btn.textContent=kind==='ok'?'☁ 已同步':kind==='warn'?'☁ 同步提醒':'☁ 云同步';
-    }
-    const email=$('cloudAccountEmail');if(email)email.textContent=cloudUser?'已登录：'+(cloudUser.email||'邮箱账号'):'当前保存方式：本地浏览器存储';
-    const signout=$('cloudSignOutBtn');if(signout)signout.style.display=cloudUser?'inline-block':'none';
-    const syncNow=$('cloudSyncNowBtn');if(syncNow)syncNow.style.display=cloudUser?'inline-block':'none';
-    const details=$('cloudSyncDetail');
-    if(details)details.textContent=cloudUser?'账号数据已绑定用户身份，其他设备登录同一账号后可同步。':'云端数据库已配置行级安全策略；未登录用户无法读取个人记录。';
-  }
-  function safeIso(value,fallback='1970-01-01T00:00:00.000Z'){
-    const d=value?new Date(value):new Date(fallback);
-    return Number.isNaN(d.getTime())?fallback:d.toISOString();
-  }
-  const cloudDeletedKey=(type,id)=>type+'::'+String(id);
-  function isCloudDeleted(type,id){
-    return (data._deletedRecords||[]).some(x=>x.entity_type===type&&x.entity_id===String(id));
-  }
-  function rememberCloudDelete(type,id,at=new Date().toISOString()){
-    data._deletedRecords=data._deletedRecords||[];
-    const key=cloudDeletedKey(type,id);
-    const old=data._deletedRecords.find(x=>cloudDeletedKey(x.entity_type,x.entity_id)===key);
-    if(old)old.updated_at=at;
-    else data._deletedRecords.push({entity_type:type,entity_id:String(id),updated_at:at});
-  }
-  function localCloudRecords(){
-    const rows=[];
-    for(const t of data.tasks||[]){
-      if(t.id&&!isCloudDeleted('task',t.id))
-        rows.push({entity_type:'task',entity_id:String(t.id),payload:t,is_deleted:false,updated_at:safeIso(t.updatedAt||t.completedAt||t.createdAt)});
-    }
-    for(const r of data.reports||[]){
-      const id=String(r.periodKey||r.date||r.id||'');
-      if(id&&!isCloudDeleted('report',id))
-        rows.push({entity_type:'report',entity_id:id,payload:r,is_deleted:false,updated_at:safeIso(r.updatedAt||r.date)});
-    }
-    for(const s of data.sessions||[]){
-      const id=String(s.id||s.at||'');
-      if(id&&!isCloudDeleted('session',id))
-        rows.push({entity_type:'session',entity_id:id,payload:s,is_deleted:false,updated_at:safeIso(s.at||s.date)});
-    }
-    rows.push({entity_type:'setting',entity_id:'main',payload:{wipLimit:data.wipLimit,theme:data.theme},is_deleted:false,updated_at:safeIso(data.settingsUpdatedAt)});
-    for(const [id,markdown] of Object.entries(data.reviewDrafts||{})){
-      if(!isCloudDeleted('draft',id))
-        rows.push({entity_type:'draft',entity_id:String(id),payload:{markdown},is_deleted:false,updated_at:safeIso((data.reviewDraftsUpdatedAt||{})[id])});
-    }
-    for(const x of data._deletedRecords||[])
-      rows.push({entity_type:x.entity_type,entity_id:String(x.entity_id),payload:{},is_deleted:true,updated_at:safeIso(x.updated_at)});
-    return rows;
-  }
-  function localRecordTime(type,item,id){
-    if(type==='task')return safeIso(item.updatedAt||item.completedAt||item.createdAt);
-    if(type==='report')return safeIso(item.updatedAt||item.date);
-    if(type==='session')return safeIso(item.at||item.date);
-    if(type==='setting')return safeIso(data.settingsUpdatedAt);
-    if(type==='draft')return safeIso((data.reviewDraftsUpdatedAt||{})[id]);
-    return '1970-01-01T00:00:00.000Z';
-  }
-  function findLocalRecord(type,id){
-    if(type==='task')return data.tasks.find(x=>String(x.id)===String(id))||null;
-    if(type==='report')return data.reports.find(x=>String(x.periodKey||x.date||x.id)===String(id))||null;
-    if(type==='session')return data.sessions.find(x=>String(x.id||x.at)===String(id))||null;
-    if(type==='setting')return {wipLimit:data.wipLimit,theme:data.theme};
-    if(type==='draft')return data.reviewDrafts?.[id]===undefined?null:{markdown:data.reviewDrafts[id]};
-    return null;
-  }
-  function applyCloudRow(row){
-    const type=row.entity_type,id=String(row.entity_id);
-    if(row.is_deleted){
-      rememberCloudDelete(type,id,row.updated_at);
-      if(type==='task')data.tasks=data.tasks.filter(x=>String(x.id)!==id);
-      else if(type==='report')data.reports=data.reports.filter(x=>String(x.periodKey||x.date||x.id)!==id);
-      else if(type==='session')data.sessions=data.sessions.filter(x=>String(x.id||x.at)!==id);
-      else if(type==='setting'){data.wipLimit=3;data.theme='light'}
-      else if(type==='draft'&&data.reviewDrafts)delete data.reviewDrafts[id];
-      return;
-    }
-    data._deletedRecords=(data._deletedRecords||[]).filter(x=>cloudDeletedKey(x.entity_type,x.entity_id)!==cloudDeletedKey(type,id));
-    const p=row.payload||{};
-    if(type==='task'){
-      const i=data.tasks.findIndex(x=>String(x.id)===id);if(i>=0)data.tasks[i]=p;else data.tasks.unshift(p);
-    } else if(type==='report'){
-      const i=data.reports.findIndex(x=>String(x.periodKey||x.date||x.id)===id);if(i>=0)data.reports[i]=p;else data.reports.unshift(p);
-    } else if(type==='session'){
-      const i=data.sessions.findIndex(x=>String(x.id||x.at)===id);if(i>=0)data.sessions[i]=p;else data.sessions.push(p);
-    } else if(type==='setting'){
-      data.wipLimit=Math.max(1,Math.min(9,Number(p.wipLimit)||3));
-      data.theme=p.theme==='dark'?'dark':'light';
-      data.settingsUpdatedAt=row.updated_at;
-    } else if(type==='draft'){
-      data.reviewDrafts=data.reviewDrafts||{};
-      data.reviewDraftsUpdatedAt=data.reviewDraftsUpdatedAt||{};
-      data.reviewDrafts[id]=String(p.markdown||'');
-      data.reviewDraftsUpdatedAt[id]=row.updated_at;
-    }
-  }
-  function persistCloudMerge(){
-    applyingRemote=true;
-    try{
-      localStorage.setItem(KEY,JSON.stringify(data));
-      if(data.theme==='dark')document.body.classList.add('dark');else document.body.classList.remove('dark');
-      syncThemeLabel();render();
-    }finally{applyingRemote=false}
-  }
-  async function mergeRemoteRows(remoteRows){
-    const remoteMap=new Map((remoteRows||[]).map(r=>[cloudDeletedKey(r.entity_type,r.entity_id),r]));
-    const localMap=new Map(localCloudRecords().map(r=>[cloudDeletedKey(r.entity_type,r.entity_id),r]));
-    const upserts=[];
-    for(const row of remoteRows||[]){
-      const key=cloudDeletedKey(row.entity_type,row.entity_id),local=localMap.get(key);
-      if(!local){applyCloudRow(row);continue}
-      const localTime=new Date(local.updated_at).getTime(),remoteTime=new Date(row.updated_at).getTime();
-      if(remoteTime>localTime)applyCloudRow(row);
-      else if(localTime>remoteTime)upserts.push({...local,user_id:cloudUser.id});
-    }
-    for(const local of localCloudRecords()){
-      const key=cloudDeletedKey(local.entity_type,local.entity_id);
-      if(!remoteMap.has(key))upserts.push({...local,user_id:cloudUser.id});
-    }
-    if(upserts.length){
-      const {error}=await cloudClient.from(CLOUD_TABLE).upsert(upserts,{onConflict:'user_id,entity_type,entity_id'});
-      if(error)throw error;
-    }
-    persistCloudMerge();
-  }
-  async function syncLocalCloudNow(){
-    if(!cloudReady||!cloudClient||!cloudUser)return;
-    if(cloudSyncRunning){cloudSyncAgain=true;return}
-    cloudSyncRunning=true;
-    try{
-      do{
-        cloudSyncAgain=false;
-        const {data:remoteRows,error}=await cloudClient.from(CLOUD_TABLE)
-          .select('user_id,entity_type,entity_id,payload,is_deleted,updated_at')
-          .eq('user_id',cloudUser.id);
-        if(error)throw error;
-        await mergeRemoteRows(remoteRows||[]);
-      }while(cloudSyncAgain);
-      setCloudStatus('● 云端已同步','ok');
-    }catch(e){
-      setCloudStatus('● 云端同步失败：'+(e.message||'请检查网络'),'warn');
-    }finally{cloudSyncRunning=false}
-  }
-  function scheduleCloudSync(){
-    if(applyingRemote||!cloudReady||!cloudUser)return;
-    clearTimeout(cloudSyncTimer);
-    setCloudStatus('● 有本地更改，准备同步…','warn');
-    cloudSyncTimer=setTimeout(()=>syncLocalCloudNow(),900);
-  }
-  function updateCloudAccountUI(){
-    const signed=!!cloudUser,form=$('cloudAuthForm'),msg=$('cloudAuthMessage');
-    if(form)form.style.display=signed?'none':'block';
-    if(msg){
-      msg.textContent=signed?'已登录：'+(cloudUser.email||'邮箱账号')+'。可点击“云同步”查看状态或退出登录。':'首次使用请注册账号。注册后可能需要先到邮箱点击验证链接。';
-      msg.className='cloud-explain'+(signed?' success':'');
-    }
-    const email=$('cloudEmail');if(email&&signed)email.value=cloudUser.email||'';
-    setCloudStatus(signed?(cloudReady?'● 云端已同步':'● 正在初始化云端同步'):'● 尚未登录，当前仅保存在本设备',signed&&cloudReady?'ok':'');
-  }
-  async function activateCloudSession(session){
-    const user=session?.user;if(!user)return;
-    if(cloudUser?.id===user.id&&cloudReady)return;
-    if(cloudActivationPromise&&cloudActivatingUserId===user.id)return cloudActivationPromise;
-    cloudUser=user;cloudReady=false;cloudActivatingUserId=user.id;
-    cloudActivationPromise=(async()=>{
-      try{
-        setCloudStatus('● 正在读取云端数据…','warn');
-        const {data:remoteRows,error}=await cloudClient.from(CLOUD_TABLE)
-          .select('user_id,entity_type,entity_id,payload,is_deleted,updated_at')
-          .eq('user_id',user.id);
-        if(error)throw error;
-        await mergeRemoteRows(remoteRows||[]);
-        cloudReady=true;
-        if(cloudChannel){await cloudClient.removeChannel(cloudChannel);cloudChannel=null}
-        cloudChannel=cloudClient.channel('workbench-records-'+user.id)
-          .on('postgres_changes',{event:'*',schema:'public',table:CLOUD_TABLE,filter:'user_id=eq.'+user.id},payload=>{
-            const row=payload.new;if(!row||row.user_id!==user.id)return;
-            const local=findLocalRecord(row.entity_type,String(row.entity_id));
-            const localTime=local?new Date(localRecordTime(row.entity_type,local,String(row.entity_id))).getTime():0;
-            if(row.is_deleted||new Date(row.updated_at).getTime()>localTime){
-              applyCloudRow(row);persistCloudMerge();
-            }
-          }).subscribe(status=>{
-            if(status==='SUBSCRIBED')setCloudStatus('● 云端已连接，实时同步开启','ok');
-            else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setCloudStatus('● 实时连接暂时中断，仍可本地操作','warn');
-          });
-        updateCloudAccountUI();
-        setCloudStatus('● 云端已同步','ok');
-        toast('云端数据已同步');
-      }catch(e){
-        cloudReady=false;
-        setCloudStatus('● 同步失败：'+(e.message||'请检查网络或数据库权限'),'warn');
-        updateCloudAccountUI();
-      }
-    })();
-    try{return await cloudActivationPromise}
-    finally{cloudActivationPromise=null;cloudActivatingUserId=null}
-  }
-  function handleCloudClick(){
-    if(cloudUser){updateCloudAccountUI();showModal('cloudSyncModal')}
-    else {updateCloudAccountUI();showModal('cloudAuthModal')}
-  }
-  async function cloudSignIn(email,password){
-    const {data:result,error}=await cloudClient.auth.signInWithPassword({email,password});
-    if(error)throw error;
-    await activateCloudSession(result.session);
-    closeModal('cloudAuthModal');
-  }
-  async function cloudSignUp(email,password){
-    const {data:result,error}=await cloudClient.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
-    if(error)throw error;
-    if(result.session){await activateCloudSession(result.session);closeModal('cloudAuthModal')}
-    else{
-      const msg=$('cloudAuthMessage');
-      msg.textContent='注册申请已提交。请打开邮箱中的验证邮件，点击验证链接后返回此工作台登录。';
-      msg.className='cloud-explain success';
-    }
-  }
-  async function cloudSignOut(){
-    if(!cloudClient)return;
-    if(!confirm('退出登录后，本设备仍保留当前本地数据，但不会继续云同步。确定退出？'))return;
-    if(cloudChannel){await cloudClient.removeChannel(cloudChannel);cloudChannel=null}
-    const {error}=await cloudClient.auth.signOut();if(error)throw error;
-    cloudReady=false;cloudUser=null;updateCloudAccountUI();
-    setCloudStatus('● 已退出，当前仅保存在本设备');
-    closeModal('cloudSyncModal');toast('已退出云同步账号');
-  }
-  async function forceCloudSync(){
-    if(!cloudUser||!cloudClient){showModal('cloudAuthModal');return}
-    if(!cloudReady){
-      const {data:sessionData,error}=await cloudClient.auth.getSession();if(error)throw error;
-      await activateCloudSession(sessionData.session);
-    }else await syncLocalCloudNow();
-  }
-  function initCloud(){
-    if(!window.supabase?.createClient){
-      setCloudStatus('● 云端组件加载失败，请刷新页面','warn');
-      const msg=$('cloudAuthMessage');if(msg)msg.textContent='Supabase 客户端暂时无法加载。请检查网络或 CDN 访问后刷新页面。';
-      return;
-    }
-    cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
-    cloudClient.auth.onAuthStateChange((event,session)=>{
-      setTimeout(()=>{
-        if(session?.user)activateCloudSession(session);
-        else if(event==='SIGNED_OUT'){
-          if(cloudChannel){cloudClient.removeChannel(cloudChannel);cloudChannel=null}
-          cloudUser=null;cloudReady=false;updateCloudAccountUI();
-          setCloudStatus('● 已退出，当前仅保存在本设备');
-        }
-      },0);
-    });
-    cloudClient.auth.getSession().then(({data:sessionData,error})=>{
-      if(error){setCloudStatus('● 登录状态读取失败','warn');return}
-      if(sessionData.session?.user)activateCloudSession(sessionData.session);
-      else {updateCloudAccountUI();setCloudStatus('● 尚未登录，当前仅保存在本设备')}
-    });
-  }
-
   function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&Array.isArray(x.tasks)?{...defaultData(),...x}:defaultData()}catch(e){return defaultData()}}
-  function save(){try{data.updatedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(data));document.querySelector('.cloud-label').textContent=cloudUser?'● 已登录，自动同步':'● 本地自动保存';scheduleCloudSync()}catch(e){toast('浏览器存储空间不足，请导出备份')}}
+  function save(){try{data.updatedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(data));const label=document.querySelector('.cloud-label');if(label)label.textContent='● 本地已保存';scheduleGitHubSync()}catch(e){toast('浏览器存储空间不足，请导出备份')}}
   function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2300)}
   const areaName={work:'工作',personal:'个人',growth:'成长'},statusName={inbox:'待办箱',today:'今日聚焦',doing:'进行中',done:'已完成',archive:'归档'},priorityName={urgent:'紧急',high:'高',medium:'中',low:'低'};
   const quadrantNames={q1:'重要且紧急',q2:'重要不紧急',q3:'紧急不重要',q4:'不重要不紧急'};
@@ -487,15 +349,14 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
   function visibleTasks(){return baseVisibleTasks().filter(t=>activeQuadrant==='all'||quadrantOf(t)===activeQuadrant)}
   function render(){
     const baseTs=baseVisibleTasks(),ts=baseTs.filter(t=>activeQuadrant==='all'||quadrantOf(t)===activeQuadrant);const doneToday=data.tasks.filter(t=>(t.completedDate||t.completedAt?.slice(0,10))===today()).length;const wip=data.tasks.filter(t=>t.status==='doing').length;const mins=data.sessions.filter(s=>s.date===today()).reduce((a,s)=>a+s.minutes,0);
-    $('qCountAll').textContent=baseTs.length;for(const q of ['q1','q2','q3','q4'])$('qCount-'+q).textContent=baseTs.filter(t=>quadrantOf(t)===q).length;
-    document.querySelectorAll('[data-quadrant]').forEach(b=>b.classList.toggle('active',b.dataset.quadrant===activeQuadrant));
     $('doneStat').textContent=doneToday;$('wipStat').textContent=`${wip}/${data.wipLimit}`;$('focusStat').textContent=mins+'m';$('wipLimit').value=data.wipLimit;
     for(const st of ['inbox','today','doing','done']){
       let arr=ts.filter(t=>t.status===st).sort((a,b)=>{if(a.mit!==b.mit)return a.mit?-1:1;const p={urgent:0,high:1,medium:2,low:3};if(p[a.priority]!==p[b.priority])return p[a.priority]-p[b.priority];return (a.due||'9999').localeCompare(b.due||'9999')});
       $('count-'+st).textContent=st==='doing'?`${arr.length}/${data.wipLimit}`:arr.length;
       const list=$('list-'+st);list.innerHTML=arr.length?arr.map(cardHtml).join(''):`<div class="empty"><div class="empty-icon">${({inbox:'＋',today:'◎',doing:'◷',done:'✓'})[st]}</div>${({inbox:'收集临时想法和待办事项',today:'从待办中选出今天要推进的事',doing:'一次专注推进少数任务',done:'完成后会出现在这里'})[st]}</div>`;
     }
-    $('board').style.display=activeView==='board'?'grid':'none';$('listView').style.display=activeView==='list'?'block':'none';
+    $('board').style.display=activeView==='board'?'grid':'none';$('listView').style.display=activeView==='list'?'block':'none';$('quadrantBoard').style.display=activeView==='quadrant'?'grid':'none';
+    for(const q of ['q1','q2','q3','q4']){const list=$('qBoardList-'+q),items=baseTs.filter(t=>quadrantOf(t)===q).sort((a,b)=>{if(a.mit!==b.mit)return a.mit?-1:1;return (a.due||'9999').localeCompare(b.due||'9999')});$('qBoardCount-'+q).textContent=items.length;list.innerHTML=items.length?items.map(cardHtml).join(''):'<div class="quadrant-drop-hint">拖拽卡片到此象限以调整优先级</div>'}
     document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===activeView));
     $('tableBody').innerHTML=ts.map(t=>{const q=quadrantOf(t);return `<tr><td class="row-title">${t.mit?'★ ':''}${escapeHtml(t.title)}</td><td><button class="quadrant-chip ${q}" data-quadrant="${q}" title="点击筛选此象限">${quadrantText(t)}</button></td><td>${areaName[t.area]}</td><td>${statusName[t.status]}</td><td>${priorityName[t.priority]}</td><td>${t.due?dateText(t.due):'—'}</td><td><button data-edit="${t.id}">编辑</button></td></tr>`}).join('');
     document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('active',b.dataset.area===activeArea));
@@ -512,7 +373,7 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
   $('deleteTaskBtn').addEventListener('click',()=>{const id=$('taskId').value;if(!id)return;if(confirm('确定删除这个任务？此操作无法撤销。')){rememberCloudDelete('task',id);data.tasks=data.tasks.filter(t=>t.id!==id);save();closeModal('taskModal');render();toast('任务已删除')}});
   document.addEventListener('click',e=>{const q=e.target.closest('[data-quadrant]');if(q){const selected=q.dataset.quadrant;activeQuadrant=selected==='all'?'all':(activeQuadrant===selected?'all':selected);render();return}const edit=e.target.closest('[data-edit]');if(edit){openTask(edit.dataset.edit);return}const move=e.target.closest('[data-move]');if(move){moveTask(move.dataset.move,move.dataset.to);return}const add=e.target.closest('[data-add]');if(add){openTask('',add.dataset.add);return}const close=e.target.closest('[data-close]');if(close)closeModal(close.dataset.close)});
   $('newTaskBtn').addEventListener('click',()=>openTask());
-  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{activeArea=b.dataset.area;renderReportSummary();render()}));document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{activeView=b.dataset.view;render()}));document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.filter;render()}));
+  document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{activeArea=b.dataset.area;renderReportSummary();render()}));document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{activeView=b.dataset.view;activeQuadrant='all';render()}));document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.filter;render()}));
   $('searchInput').addEventListener('input',e=>{searchTerm=e.target.value.trim().toLowerCase();render()});$('wipLimit').addEventListener('change',e=>{data.wipLimit=Math.max(1,Math.min(9,Number(e.target.value)||3));data.settingsUpdatedAt=new Date().toISOString();save();render()});
   // Quick keyboard actions
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.modal-backdrop.show').forEach(m=>m.classList.remove('show'))}if(e.key==='n'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openTask()}if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();$('searchInput').focus()}});
