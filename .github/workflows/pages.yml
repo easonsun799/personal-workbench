@@ -2,7 +2,7 @@ name: Deploy personal workbench to GitHub Pages
 
 on:
   push:
-    branches: [main, pages-bootstrap]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
