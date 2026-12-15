@@ -65,6 +65,16 @@ body.dark .report-tabs button{color:#aab8cb}body.dark .report-tabs button.active
 body.dark .report-editor,body.dark .cloud-explain{background:#182337;border-color:#394960;color:#d6e0ee}
 body.dark .notice-item{background:#202c40;border-color:#35445a}body.dark .notice-item p{color:#a0aec0}
 body.dark .report-scope{color:#c4d0e2}body.dark .report-hint{color:#8392a8}
+.cloud-explain{white-space:normal}
+#cloudAuthMessage.error{background:#fff0f0;color:#b74747}
+#cloudAuthMessage.success{background:#e9f8f1;color:#218b69}
+#cloudSyncBtn.cloud-connected{color:#218b69;background:#e9f8f1;border-color:#cdeedd}
+#cloudSyncBtn.cloud-warning{color:#a96f18;background:#fff4df;border-color:#f5e3ba}
+body.dark #cloudAuthMessage{background:#26364d;color:#c5d3e8}
+body.dark #cloudAuthMessage.error{background:#482d34;color:#ffaaa2}
+body.dark #cloudAuthMessage.success{background:#1e4438;color:#9ce0c4}
+body.dark #cloudSyncBtn.cloud-connected{background:#1e4438;color:#9ce0c4;border-color:#315d4e}
+body.dark #cloudSyncBtn.cloud-warning{background:#4a3a27;color:#f1c77e;border-color:#665033}
 @media(max-width:1180px){.topbar{flex-wrap:wrap}.top-spacer{display:none}.stats{margin-left:auto}.header-actions{margin-left:auto}.board{grid-template-columns:repeat(2,minmax(240px,1fr))}.timer{order:4}.topbar{gap:10px}}
 @media(max-width:650px){.actionbar{flex-wrap:nowrap;overflow-x:auto;padding:10px 0 8px;scrollbar-width:thin}.actionbar .soft-btn,.actionbar .primary{flex:none}.actionbar-spacer{display:none}.quadrant-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quadrant-card{min-height:88px;padding:10px}.quadrant-card b{right:10px;top:10px;font-size:18px}.quadrant-head{flex-wrap:wrap}.app{padding:12px}.topbar{gap:9px}.brand{min-width:auto}.brand-title{font-size:14px}.brand-date{font-size:10px}.tabs{order:3;width:100%;justify-content:space-between}.tab{flex:1;padding:8px 6px}.stats{order:2;margin-left:auto}.stat-pill{padding:7px 8px;font-size:10px}.stat-pill b{font-size:11px}.timer{order:4;width:100%;justify-content:space-between}.header-actions{order:5;margin-left:0;width:100%;overflow:auto}.toolbar{padding:12px 0}.search{width:100%;order:1}.view-switch{order:2}.filters{order:3}.toolbar-right{order:4;margin-left:0;width:100%;justify-content:space-between}.board{display:flex;overflow-x:auto;align-items:stretch;padding-bottom:8px;scroll-snap-type:x mandatory}.column{min-width:84vw;scroll-snap-align:start;min-height:350px}.list-view{overflow-x:auto}.list-view table{min-width:780px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.modal{padding:18px}.review-stats{gap:6px}.review-stat{padding:9px}.review-stat b{font-size:17px}}
 body.dark{--bg:#111827;--surface:rgba(31,41,59,.9);--surface-solid:#1f293b;--text:#e9eef7;--muted:#a0aec0;--line:#344154;--shadow:0 8px 28px rgba(0,0,0,.2);background:radial-gradient(ellipse at 12% 8%,#1d3657 0,transparent 32%),radial-gradient(ellipse at 88% 2%,#33284e 0,transparent 30%),#111827;color:var(--text)}
@@ -156,6 +166,16 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
 </section></div>
 <div class="modal-backdrop" id="reportsModal"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>复盘记录</h2><p>持续积累可复用的经验。</p></div><button class="close" data-close="reportsModal">×</button></div><div class="report-list" id="reportsList"></div><div class="modal-actions"><span class="spacer"></span><button class="btn secondary" data-close="reportsModal">关闭</button><button class="btn primary-btn" id="exportReportsBtn">导出日报</button></div></section></div>
 <div class="modal-backdrop" id="archiveModal"><section class="modal" role="dialog" aria-modal="true"><div class="modal-head"><div><h2>归档任务</h2><p>归档后不再出现在主看板，可随时恢复。</p></div><button class="close" data-close="archiveModal">×</button></div><div class="report-list" id="archiveList"></div><div class="modal-actions"><span class="spacer"></span><button class="btn secondary" data-close="archiveModal">关闭</button></div></section></div>
+<div class="modal-backdrop" id="cloudAuthModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="cloudAuthTitle">
+<div class="modal-head"><div><h2 id="cloudAuthTitle">登录个人工作台</h2><p>使用同一个邮箱账号，在电脑和手机之间同步数据。</p></div><button class="close" data-close="cloudAuthModal">×</button></div>
+<div id="cloudAuthMessage" class="cloud-explain" style="margin:0 0 13px">首次使用请注册账号。注册后可能需要先到邮箱点击验证链接。</div>
+<form id="cloudAuthForm">
+  <div class="field" style="margin-bottom:12px"><label for="cloudEmail">邮箱</label><input id="cloudEmail" type="email" required autocomplete="email" placeholder="请输入常用邮箱"></div>
+  <div class="field" style="margin-bottom:14px"><label for="cloudPassword">密码</label><input id="cloudPassword" type="password" required minlength="8" autocomplete="current-password" placeholder="至少 8 位"></div>
+  <div class="modal-actions" style="margin-top:0"><button type="submit" class="btn primary-btn" id="cloudSignInBtn">登录</button><button type="button" class="btn secondary" id="cloudSignUpBtn">注册新账号</button><span class="spacer"></span><button type="button" class="btn secondary" data-close="cloudAuthModal">取消</button></div>
+</form>
+<div class="report-hint">登录后会先合并本设备已有数据与云端数据；不会清空现有任务。请不要与他人共用此账号。</div>
+</section></div>
 <div class="modal-backdrop" id="infoModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="infoTitle">
 <div class="modal-head"><div><h2 id="infoTitle">资讯与任务提醒</h2><p>集中查看逾期、到期和执行状态提醒。</p></div><button class="close" data-close="infoModal">×</button></div>
 <div class="notice-list" id="noticeList"></div>
@@ -163,16 +183,17 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
 </section></div>
 <div class="modal-backdrop" id="cloudSyncModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="cloudSyncTitle">
 <div class="modal-head"><div><h2 id="cloudSyncTitle">云同步</h2><p>查看当前数据保存方式与同步状态。</p></div><button class="close" data-close="cloudSyncModal">×</button></div>
-<div class="cloud-status" id="cloudSyncStatus">● 尚未连接云端数据库</div>
+<div class="cloud-status" id="cloudSyncStatus">● 尚未登录，当前仅保存在本设备</div>
 <div class="cloud-explain" style="margin-top:13px">
-  <strong>当前保存方式：本地浏览器存储</strong><br>
-  任务、复盘和专注记录保存在当前浏览器中。GitHub Pages 负责发布网页，不会自动同步个人任务数据到云端。<br><br>
-  为保护隐私，当前版本不会把任务内容上传到公开 GitHub 仓库。若要实现电脑、手机多设备实时同步，需要另外配置私有云数据库和安全访问凭据。
+  <strong id="cloudAccountEmail">当前保存方式：本地浏览器存储</strong><br>
+  登录后，任务、四象限分类、日报、专注记录和设置将同步到你的 Supabase 私有数据库。其他设备登录同一账号即可读取和更新。<br><br>
+  <span id="cloudSyncDetail">云端数据库已配置行级安全策略；未登录用户无法读取个人记录。</span>
 </div>
-<div class="modal-actions"><button class="btn secondary" id="cloudBackupBtn">导出 JSON 备份</button><span class="spacer"></span><button class="btn secondary" data-close="cloudSyncModal">关闭</button></div>
+<div class="modal-actions"><button class="btn secondary" id="cloudBackupBtn">导出 JSON 备份</button><button class="btn primary-btn" id="cloudSyncNowBtn">立即同步</button><button class="btn danger" id="cloudSignOutBtn" style="display:none">退出登录</button><span class="spacer"></span><button class="btn secondary" data-close="cloudSyncModal">关闭</button></div>
 </section></div>
 <div class="toast" id="toast"></div>
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (() => {
   const KEY='personal_workbench_v1';
