@@ -298,7 +298,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
 </div>
 
 <div class="modal-backdrop" id="githubSyncModal"><section class="modal" role="dialog" aria-modal="true" aria-labelledby="githubSyncTitle">
-  <div class="modal-head"><div><h2 id="githubSyncTitle">GitHub 私有仓库同步</h2><p>用你自己的私有仓库存储个人任务数据，不依赖 Supabase。</p></div><button class="close" data-close="githubSyncModal">×</button></div>
+  <div class="modal-head"><div><h2 id="githubSyncTitle">GitHub 私有仓库同步</h2><p>用你自己的私有仓库存储个人任务数据，不依赖第三方数据库。</p></div><button class="close" data-close="githubSyncModal">×</button></div>
   <div class="github-sync-status" id="githubSyncStatus">尚未配置 GitHub 同步；当前数据保存在本机浏览器。</div>
   <div class="form-grid" style="margin-top:14px">
     <div class="field"><label for="githubRepoOwner">仓库所有者</label><input id="githubRepoOwner" value="easonsun799" autocomplete="off"></div>
@@ -336,6 +336,58 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
 
   function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&Array.isArray(x.tasks)?{...defaultData(),...x}:defaultData()}catch(e){return defaultData()}}
   function save(){try{data.updatedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(data));const label=document.querySelector('.cloud-label');if(label)label.textContent='● 本地已保存';scheduleGitHubSync()}catch(e){toast('浏览器存储空间不足，请导出备份')}}
+
+  const GITHUB_TOKEN_KEY='personal_workbench_github_pat_v1';
+  let githubSyncTimer=null,githubPollTimer=null,githubSyncBusy=false,githubSyncAgain=false;
+  function getGithubToken(){return localStorage.getItem(GITHUB_TOKEN_KEY)||''}
+  function getGithubConfig(){return data.githubSync||{owner:'easonsun799',repo:'personal-workbench-data',branch:'main',path:'data/workbench.json'}}
+  function ghHeaders(body=false){const h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};const token=getGithubToken();if(token)h.Authorization='Bearer '+token;if(body)h['Content-Type']='application/json';return h}
+  async function ghApi(path,options={}){const res=await fetch('https://api.github.com'+path,{...options,headers:{...ghHeaders(!!options.body),...(options.headers||{})}});const raw=await res.text();let obj={};try{obj=raw?JSON.parse(raw):{}}catch(e){obj={message:raw}}if(!res.ok){const err=new Error(obj.message||'GitHub API HTTP '+res.status);err.status=res.status;throw err}return obj}
+  function b64EncodeUtf8(s){const b=new TextEncoder().encode(s);let out='';for(let i=0;i<b.length;i+=0x8000)out+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(out)}
+  function b64DecodeUtf8(s){const b=atob(String(s||'').replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))}
+  function githubFilePath(){return getGithubConfig().path.split('/').map(encodeURIComponent).join('/')}
+  async function readGithubState(){
+    const c=getGithubConfig(),base='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo);await ghApi(base);
+    try{const f=await ghApi(base+'/contents/'+githubFilePath()+'?ref='+encodeURIComponent(c.branch));const state=JSON.parse(b64DecodeUtf8(f.content||''));return {sha:f.sha,state:state&&Array.isArray(state.tasks)?state:null}}
+    catch(e){if(e.status===404)return {sha:null,state:null};throw e}
+  }
+  function recordStamp(x){const d=new Date(x?.updatedAt||x?.updated_at||x?.completedAt||x?.createdAt||x?.at||x?.date||0);return Number.isNaN(d.getTime())?0:d.getTime()}
+  function mergeByKey(local,remote,keyFn){const map=new Map();for(const x of remote||[]){const k=String(keyFn(x)||'');if(k)map.set(k,x)}for(const x of local||[]){const k=String(keyFn(x)||'');if(!k)continue;const old=map.get(k);if(!old||recordStamp(x)>=recordStamp(old))map.set(k,x)}return Array.from(map.values())}
+  function mergeWorkbench(local,remote){
+    if(!remote)return {...defaultData(),...local};
+    const merged={...defaultData(),...remote,...local};
+    merged.tasks=mergeByKey(local.tasks,remote.tasks,x=>x.id);merged.reports=mergeByKey(local.reports,remote.reports,x=>x.periodKey||x.date||x.id);merged.sessions=mergeByKey(local.sessions,remote.sessions,x=>x.id||x.at);merged.newsItems=mergeByKey(local.newsItems,remote.newsItems,x=>x.id||x.url);
+    merged._deletedRecords=mergeByKey(local._deletedRecords,remote._deletedRecords,x=>x.entity_type+'::'+x.entity_id);
+    for(const tomb of merged._deletedRecords||[])if(tomb.entity_type==='task'){const time=new Date(tomb.updated_at||0).getTime();merged.tasks=merged.tasks.filter(t=>String(t.id)!==String(tomb.entity_id)||recordStamp(t)>time)}
+    if(new Date(remote.settingsUpdatedAt||0).getTime()>new Date(local.settingsUpdatedAt||0).getTime()){merged.theme=remote.theme||'light';merged.wipLimit=remote.wipLimit||3;merged.settingsUpdatedAt=remote.settingsUpdatedAt}
+    const ld=local.reviewDrafts||{},rd=remote.reviewDrafts||{},lt=local.reviewDraftsUpdatedAt||{},rt=remote.reviewDraftsUpdatedAt||{};
+    merged.reviewDrafts={...rd,...ld};merged.reviewDraftsUpdatedAt={...rt,...lt};
+    for(const [k,v] of Object.entries(rd))if(new Date(rt[k]||0).getTime()>new Date(lt[k]||0).getTime()){merged.reviewDrafts[k]=v;merged.reviewDraftsUpdatedAt[k]=rt[k]}
+    merged.newsConfig={...(remote.newsConfig||{}),...(local.newsConfig||{})};merged.newsFilter=local.newsFilter||remote.newsFilter||'all';return merged;
+  }
+  async function writeGithubState(state,sha){const c=getGithubConfig(),path='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/'+githubFilePath();const body={message:'Sync personal workbench data',content:b64EncodeUtf8(JSON.stringify(state,null,2)),branch:c.branch};if(sha)body.sha=sha;return ghApi(path,{method:'PUT',body:JSON.stringify(body)})}
+  function persistMerged(){localStorage.setItem(KEY,JSON.stringify(data));if(data.theme==='dark')document.body.classList.add('dark');else document.body.classList.remove('dark');syncThemeLabel();render()}
+  async function githubSyncNow(){
+    if(!getGithubToken())return false;if(githubSyncBusy){githubSyncAgain=true;return false}githubSyncBusy=true;
+    try{let complete=false;for(let attempt=0;attempt<3&&!complete;attempt++){const remote=await readGithubState(),merged=mergeWorkbench(data,remote.state),changed=!remote.state||JSON.stringify(merged)!==JSON.stringify(remote.state);data=merged;persistMerged();if(changed){try{await writeGithubState(data,remote.sha);complete=true}catch(e){if((e.status===409||e.status===422)&&attempt<2)continue;throw e}}else complete=true}updateGitHubStatus('success');const st=$('githubSyncStatus');if(st)st.textContent='✓ 已连接私有仓库，数据已同步。其他设备每 60 秒检查一次更新。';return true}
+    catch(e){updateGitHubStatus('error');const st=$('githubSyncStatus');if(st)st.textContent='同步失败：'+(e.message||'请检查仓库、分支和令牌权限。');toast('GitHub 同步失败：'+(e.message||'请检查配置'));return false}
+    finally{githubSyncBusy=false;if(githubSyncAgain){githubSyncAgain=false;githubSyncNow()}}
+  }
+  function scheduleGitHubSync(){if(!getGithubToken())return;clearTimeout(githubSyncTimer);updateGitHubStatus('pending');githubSyncTimer=setTimeout(githubSyncNow,1300)}
+  function updateGitHubStatus(state='idle'){const btn=$('githubSyncBtn'),label=$('.cloud-label'),ok=!!getGithubToken();if(btn)btn.textContent=state==='success'?'☁ GitHub 已同步':state==='pending'?'☁ 同步中…':state==='error'?'☁ 同步失败':'☁ GitHub 同步';if(label)label.textContent=ok?(state==='success'?'● GitHub 已同步':state==='pending'?'● 等待 GitHub 同步':'● GitHub 同步已配置'):'● 本地已保存'}
+  function startGithubPolling(){clearInterval(githubPollTimer);if(!getGithubToken())return;githubPollTimer=setInterval(()=>{if(document.visibilityState==='visible')githubSyncNow()},60000)}
+  function openGitHubSyncSettings(){const c=getGithubConfig();$('githubRepoOwner').value=c.owner||'easonsun799';$('githubRepoName').value=c.repo||'personal-workbench-data';$('githubRepoBranch').value=c.branch||'main';$('githubDataPath').value=c.path||'data/workbench.json';$('githubFineToken').value='';$('githubSyncStatus').textContent=getGithubToken()?'本设备已保存 GitHub 令牌（不会回显显示）。填写新令牌可替换。':'尚未配置 GitHub 同步；当前只保存在本机浏览器。';showModal('githubSyncModal')}
+  $('githubSyncBtn').addEventListener('click',openGitHubSyncSettings);
+  $('githubConnectBtn').addEventListener('click',async()=>{
+    const owner=$('githubRepoOwner').value.trim(),repo=$('githubRepoName').value.trim(),branch=$('githubRepoBranch').value.trim()||'main',path=$('githubDataPath').value.trim()||'data/workbench.json',token=$('githubFineToken').value.trim()||getGithubToken();
+    if(!owner||!repo||!token){$('githubSyncStatus').textContent='请填写仓库所有者、仓库名称和 Fine-grained Token。';return}
+    if(path.startsWith('/')||path.includes('..')){$('githubSyncStatus').textContent='数据文件路径必须是仓库内相对路径，例如 data/workbench.json。';return}
+    data.githubSync={owner,repo,branch,path};localStorage.setItem(KEY,JSON.stringify(data));localStorage.setItem(GITHUB_TOKEN_KEY,token);$('githubSyncStatus').textContent='正在验证仓库权限…';
+    try{await ghApi('/repos/'+encodeURIComponent(owner)+'/'+encodeURIComponent(repo));const ok=await githubSyncNow();if(ok){startGithubPolling();$('githubSyncStatus').textContent='✓ 私有仓库已连接。其他设备使用同一仓库和令牌即可同步。';toast('GitHub 私有仓库同步已配置')}}
+    catch(e){$('githubSyncStatus').textContent='连接失败：'+(e.message||'请检查仓库、分支和令牌权限。');updateGitHubStatus('error')}
+  });
+  $('githubDisconnectBtn').addEventListener('click',()=>{if(!confirm('清除本机保存的 GitHub 令牌？本地和私有仓库中的数据不会被删除。'))return;localStorage.removeItem(GITHUB_TOKEN_KEY);clearTimeout(githubSyncTimer);clearInterval(githubPollTimer);$('githubFineToken').value='';updateGitHubStatus('idle');$('githubSyncStatus').textContent='已清除本机令牌。'});
+
   function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2300)}
   const areaName={work:'工作',personal:'个人',growth:'成长'},statusName={inbox:'待办箱',today:'今日聚焦',doing:'进行中',done:'已完成',archive:'归档'},priorityName={urgent:'紧急',high:'高',medium:'中',low:'低'};
   const quadrantNames={q1:'重要且紧急',q2:'重要不紧急',q3:'紧急不重要',q4:'不重要不紧急'};
@@ -385,7 +437,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function showModal(id){$(id).classList.add('show')}function closeModal(id){$(id).classList.remove('show')}
   $('taskForm').addEventListener('submit',e=>{e.preventDefault();const id=$('taskId').value,title=$('taskTitle').value.trim(),status=$('taskStatus').value;if(!title)return;const old=id?data.tasks.find(x=>x.id===id):null;if(status==='doing'&&old?.status!=='doing'&&data.tasks.filter(x=>x.status==='doing').length>=data.wipLimit){toast(`进行中已达到 WIP 上限 ${data.wipLimit}`);return}const t={id:id||uid(),title,desc:$('taskDesc').value.trim(),area:$('taskArea').value,status,priority:$('taskPriority').value,due:$('taskDue').value,importance:$('taskMit').value==='yes'?'important':$('taskImportance').value,urgency:$('taskUrgency').value,tag:$('taskTag').value.trim(),mit:$('taskMit').value==='yes',createdAt:old?.createdAt||new Date().toISOString(),createdDate:old?.createdDate||today(),updatedAt:new Date().toISOString()};if(status==='done'||(status==='archive'&&old?.completedDate)){t.completedAt=old?.completedAt||new Date().toISOString();t.completedDate=old?.completedDate||today()}else{delete t.completedAt;delete t.completedDate}if(old)Object.assign(old,t);else data.tasks.unshift(t);save();closeModal('taskModal');render();toast(id?'任务已更新':'任务已创建')});
   $('taskMit').addEventListener('change',()=>{if($('taskMit').value==='yes')$('taskImportance').value='important'});
-  $('deleteTaskBtn').addEventListener('click',()=>{const id=$('taskId').value;if(!id)return;if(confirm('确定删除这个任务？此操作无法撤销。')){rememberCloudDelete('task',id);data.tasks=data.tasks.filter(t=>t.id!==id);save();closeModal('taskModal');render();toast('任务已删除')}});
+  $('deleteTaskBtn').addEventListener('click',()=>{const id=$('taskId').value;if(!id)return;if(confirm('确定删除这个任务？此操作无法撤销。')){data._deletedRecords=data._deletedRecords||[];data._deletedRecords.push({entity_type:'task',entity_id:String(id),updated_at:new Date().toISOString()});data.tasks=data.tasks.filter(t=>t.id!==id);save();closeModal('taskModal');render();toast('任务已删除')}});
   document.addEventListener('click',e=>{const qadd=e.target.closest('[data-add-quadrant]');if(qadd){openTask('','inbox',qadd.dataset.addQuadrant);return}const q=e.target.closest('[data-quadrant]');if(q){const selected=q.dataset.quadrant;activeQuadrant=selected==='all'?'all':(activeQuadrant===selected?'all':selected);render();return}const edit=e.target.closest('[data-edit]');if(edit){openTask(edit.dataset.edit);return}const move=e.target.closest('[data-move]');if(move){moveTask(move.dataset.move,move.dataset.to);return}const add=e.target.closest('[data-add]');if(add){openTask('',add.dataset.add);return}const close=e.target.closest('[data-close]');if(close)closeModal(close.dataset.close)});
   $('newTaskBtn').addEventListener('click',()=>openTask());
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{activeArea=b.dataset.area;renderReportSummary();render()}));document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{activeView=b.dataset.view;activeQuadrant='all';render()}));document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.filter;render()}));
@@ -634,7 +686,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   // Archive
   // Archive
   $('archiveBtn').addEventListener('click',openArchive);function openArchive(){const arr=data.tasks.filter(t=>t.status==='archive');$('archiveList').innerHTML=arr.length?arr.map(t=>`<div class="report-item"><b>${escapeHtml(t.title)}</b><p>${areaName[t.area]} · ${priorityName[t.priority]} · ${dateText((t.updatedAt||'').slice(0,10))}</p><button class="btn secondary" style="margin-top:7px" data-restore="${t.id}">恢复到待办箱</button> <button class="btn danger" style="margin-top:7px" data-delete-archive="${t.id}">永久删除</button></div>`).join(''):'<div class="empty">暂无归档任务</div>';showModal('archiveModal')}
-  $('archiveList').addEventListener('click',e=>{const r=e.target.closest('[data-restore]'),d=e.target.closest('[data-delete-archive]');if(r){const t=data.tasks.find(x=>x.id===r.dataset.restore);if(t){t.status='inbox';save();openArchive();render();toast('任务已恢复')}}if(d&&confirm('永久删除这条归档任务？')){rememberCloudDelete('task',d.dataset.deleteArchive);data.tasks=data.tasks.filter(x=>x.id!==d.dataset.deleteArchive);save();openArchive();render()}});
+  $('archiveList').addEventListener('click',e=>{const r=e.target.closest('[data-restore]'),d=e.target.closest('[data-delete-archive]');if(r){const t=data.tasks.find(x=>x.id===r.dataset.restore);if(t){t.status='inbox';save();openArchive();render();toast('任务已恢复')}}if(d&&confirm('永久删除这条归档任务？')){data._deletedRecords=data._deletedRecords||[];data._deletedRecords.push({entity_type:'task',entity_id:String(d.dataset.deleteArchive),updated_at:new Date().toISOString()});data.tasks=data.tasks.filter(x=>x.id!==d.dataset.deleteArchive);save();openArchive();render()}});
   $('archiveDoneBtn').addEventListener('click',()=>{const arr=data.tasks.filter(t=>t.status==='done');if(!arr.length){toast('没有可归档的已完成任务');return}if(confirm(`将 ${arr.length} 项已完成任务归档？`)){arr.forEach(t=>{t.status='archive';t.updatedAt=new Date().toISOString()});save();render();toast('已归档')}});
   // Backup / restore
   function downloadText(name,content,type='text/plain;charset=utf-8'){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
@@ -642,7 +694,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function syncThemeLabel(){const dark=document.body.classList.contains('dark');$('themeIcon').textContent=dark?'☼':'☾';$('themeLabel').textContent=dark?'浅色模式':'深色模式';$('themeBtn').title=dark?'切换到浅色主题':'切换到深色主题'}
   $('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');data.theme=document.body.classList.contains('dark')?'dark':'light';data.settingsUpdatedAt=new Date().toISOString();save();syncThemeLabel()});
   // Initial date / theme
-  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
+  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();startGithubPolling();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
 })();
 </script>
 </body>
