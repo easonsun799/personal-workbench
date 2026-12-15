@@ -26,13 +26,14 @@ jobs:
       - name: Validate inline JavaScript
         run: |
           python3 - <<'PY'
-          import re
           from pathlib import Path
           html = Path("index.html").read_text(encoding="utf-8")
-          scripts = re.findall(r"<script>([\\s\\S]*?)</script>", html)
-          if len(scripts) != 1:
-              raise SystemExit(f"Expected one inline script, found {len(scripts)}")
-          Path("/tmp/personal-workbench.js").write_text(scripts[0], encoding="utf-8")
+          start = html.find("<script>")
+          end = html.rfind("</script>")
+          if start < 0 or end <= start:
+              raise SystemExit("Inline application script not found")
+          script = html[start + len("<script>"):end]
+          Path("/tmp/personal-workbench.js").write_text(script, encoding="utf-8")
           PY
           node --check /tmp/personal-workbench.js
       - name: Configure Pages
