@@ -364,19 +364,34 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     renderNotices();bindDrag();
   }
   function cardHtml(t){const overdue=t.due&&t.due<today()&&t.status!=='done';return `<article class="task priority-${t.priority} ${t.status==='done'?'done-task':''}" draggable="true" data-task="${t.id}"><div class="task-top"><div class="task-title">${t.mit?'★ ':''}${escapeHtml(t.title)}</div><button class="task-more" data-edit="${t.id}" aria-label="编辑任务">⋯</button></div>${t.desc?`<div class="task-desc">${escapeHtml(t.desc)}</div>`:''}<div class="task-meta"><span class="tag tag-priority ${t.priority}">${priorityName[t.priority]}</span><span class="quadrant-tag ${quadrantOf(t)}">${quadrantText(t)}</span>${overdue?`<span class="tag tag-overdue">已逾期</span>`:t.due?`<span class="tag tag-due">◷ ${dateText(t.due)}</span>`:''}<span class="tag tag-area">▣ ${areaName[t.area]}</span>${t.mit?'<span class="tag tag-mit">★ MIT</span>':''}${t.tag?`<span class="tag" style="background:#f1f3f8;color:#7e8999">${escapeHtml(t.tag)}</span>`:''}</div><div class="task-actions">${t.status!=='today'?`<button data-move="${t.id}" data-to="today">设为今日</button>`:''}${t.status!=='doing'?`<button data-move="${t.id}" data-to="doing">开始执行</button>`:''}${t.status!=='done'?`<button data-move="${t.id}" data-to="done">完成 ✓</button>`:`<button data-move="${t.id}" data-to="inbox">撤销完成</button>`}</div></article>`}
-  function bindDrag(){document.querySelectorAll('.task').forEach(el=>{el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',el.dataset.task);e.dataTransfer.effectAllowed='move'});});document.querySelectorAll('.column').forEach(col=>{col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drag-over')});col.addEventListener('dragleave',()=>col.classList.remove('drag-over'));col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('drag-over');moveTask(e.dataTransfer.getData('text/plain'),col.dataset.status)})})}
+  function bindDrag(){
+    document.querySelectorAll('.task').forEach(el=>{el.ondragstart=e=>{e.dataTransfer.setData('text/plain',el.dataset.task);e.dataTransfer.effectAllowed='move'}});
+    document.querySelectorAll('.column').forEach(col=>{
+      col.ondragover=e=>{e.preventDefault();col.classList.add('drag-over')};col.ondragleave=()=>col.classList.remove('drag-over');
+      col.ondrop=e=>{e.preventDefault();col.classList.remove('drag-over');moveTask(e.dataTransfer.getData('text/plain'),col.dataset.status)};
+    });
+    document.querySelectorAll('.quadrant-column').forEach(col=>{
+      col.ondragover=e=>{e.preventDefault();col.classList.add('drag-over')};col.ondragleave=()=>col.classList.remove('drag-over');
+      col.ondrop=e=>{e.preventDefault();col.classList.remove('drag-over');moveTaskToQuadrant(e.dataTransfer.getData('text/plain'),col.dataset.quadrantDrop)};
+    });
+  }
+  function moveTaskToQuadrant(id,q){
+    const t=data.tasks.find(x=>x.id===id);if(!t||!['q1','q2','q3','q4'].includes(q))return;
+    const map={q1:['important','urgent'],q2:['important','not-urgent'],q3:['normal','urgent'],q4:['normal','not-urgent']};
+    [t.importance,t.urgency]=map[q];t.updatedAt=new Date().toISOString();save();render();toast('已调整到对应四象限');
+  }
   function moveTask(id,to){const t=data.tasks.find(x=>x.id===id);if(!t)return;if(to==='doing'&&t.status!=='doing'&&data.tasks.filter(x=>x.status==='doing').length>=data.wipLimit){toast(`进行中已达到 WIP 上限 ${data.wipLimit}，请先完成或暂停一项`);return}t.status=to;t.updatedAt=new Date().toISOString();if(to==='done'){t.completedAt=new Date().toISOString();t.completedDate=today()}else{delete t.completedAt;delete t.completedDate}save();render();toast(`已移动到「${statusName[to]}」`)}
-  function openTask(id='',status='inbox'){$('taskForm').reset();$('taskId').value='';$('taskModalTitle').textContent=id?'编辑任务':'新建任务';$('deleteTaskBtn').style.display=id?'inline-block':'none';$('taskStatus').value=status;$('taskArea').value=activeArea==='all'?'work':activeArea;$('taskPriority').value='high';$('taskDue').value='';$('taskMit').value='no';$('taskImportance').value='important';$('taskUrgency').value='not-urgent';if(id){const t=data.tasks.find(x=>x.id===id);if(!t)return;$('taskId').value=t.id;$('taskTitle').value=t.title;$('taskDesc').value=t.desc||'';$('taskArea').value=t.area;$('taskStatus').value=t.status;$('taskPriority').value=t.priority;$('taskDue').value=t.due||'';$('taskTag').value=t.tag||'';$('taskMit').value=t.mit?'yes':'no';$('taskImportance').value=importanceOf(t);$('taskUrgency').value=urgencyOf(t)}showModal('taskModal');setTimeout(()=>$('taskTitle').focus(),80)}
+  function openTask(id='',status='inbox',quadrant='q2'){$('taskForm').reset();$('taskId').value='';$('taskModalTitle').textContent=id?'编辑任务':'新建任务';$('deleteTaskBtn').style.display=id?'inline-block':'none';$('taskStatus').value=status;$('taskArea').value=activeArea==='all'?'work':activeArea;$('taskPriority').value='high';$('taskDue').value='';$('taskTag').value='';$('taskMit').value='no';const qmap={q1:['important','urgent'],q2:['important','not-urgent'],q3:['normal','urgent'],q4:['normal','not-urgent']};$('taskImportance').value=qmap[quadrant]?.[0]||'important';$('taskUrgency').value=qmap[quadrant]?.[1]||'not-urgent';if(id){const t=data.tasks.find(x=>x.id===id);if(!t)return;$('taskId').value=t.id;$('taskTitle').value=t.title;$('taskDesc').value=t.desc||'';$('taskArea').value=t.area;$('taskStatus').value=t.status;$('taskPriority').value=t.priority;$('taskDue').value=t.due||'';$('taskTag').value=t.tag||'';$('taskMit').value=t.mit?'yes':'no';$('taskImportance').value=importanceOf(t);$('taskUrgency').value=urgencyOf(t)}showModal('taskModal');setTimeout(()=>$('taskTitle').focus(),80)}
   function showModal(id){$(id).classList.add('show')}function closeModal(id){$(id).classList.remove('show')}
   $('taskForm').addEventListener('submit',e=>{e.preventDefault();const id=$('taskId').value,title=$('taskTitle').value.trim(),status=$('taskStatus').value;if(!title)return;const old=id?data.tasks.find(x=>x.id===id):null;if(status==='doing'&&old?.status!=='doing'&&data.tasks.filter(x=>x.status==='doing').length>=data.wipLimit){toast(`进行中已达到 WIP 上限 ${data.wipLimit}`);return}const t={id:id||uid(),title,desc:$('taskDesc').value.trim(),area:$('taskArea').value,status,priority:$('taskPriority').value,due:$('taskDue').value,importance:$('taskMit').value==='yes'?'important':$('taskImportance').value,urgency:$('taskUrgency').value,tag:$('taskTag').value.trim(),mit:$('taskMit').value==='yes',createdAt:old?.createdAt||new Date().toISOString(),createdDate:old?.createdDate||today(),updatedAt:new Date().toISOString()};if(status==='done'||(status==='archive'&&old?.completedDate)){t.completedAt=old?.completedAt||new Date().toISOString();t.completedDate=old?.completedDate||today()}else{delete t.completedAt;delete t.completedDate}if(old)Object.assign(old,t);else data.tasks.unshift(t);save();closeModal('taskModal');render();toast(id?'任务已更新':'任务已创建')});
   $('taskMit').addEventListener('change',()=>{if($('taskMit').value==='yes')$('taskImportance').value='important'});
   $('deleteTaskBtn').addEventListener('click',()=>{const id=$('taskId').value;if(!id)return;if(confirm('确定删除这个任务？此操作无法撤销。')){rememberCloudDelete('task',id);data.tasks=data.tasks.filter(t=>t.id!==id);save();closeModal('taskModal');render();toast('任务已删除')}});
-  document.addEventListener('click',e=>{const q=e.target.closest('[data-quadrant]');if(q){const selected=q.dataset.quadrant;activeQuadrant=selected==='all'?'all':(activeQuadrant===selected?'all':selected);render();return}const edit=e.target.closest('[data-edit]');if(edit){openTask(edit.dataset.edit);return}const move=e.target.closest('[data-move]');if(move){moveTask(move.dataset.move,move.dataset.to);return}const add=e.target.closest('[data-add]');if(add){openTask('',add.dataset.add);return}const close=e.target.closest('[data-close]');if(close)closeModal(close.dataset.close)});
+  document.addEventListener('click',e=>{const qadd=e.target.closest('[data-add-quadrant]');if(qadd){openTask('','inbox',qadd.dataset.addQuadrant);return}const q=e.target.closest('[data-quadrant]');if(q){const selected=q.dataset.quadrant;activeQuadrant=selected==='all'?'all':(activeQuadrant===selected?'all':selected);render();return}const edit=e.target.closest('[data-edit]');if(edit){openTask(edit.dataset.edit);return}const move=e.target.closest('[data-move]');if(move){moveTask(move.dataset.move,move.dataset.to);return}const add=e.target.closest('[data-add]');if(add){openTask('',add.dataset.add);return}const close=e.target.closest('[data-close]');if(close)closeModal(close.dataset.close)});
   $('newTaskBtn').addEventListener('click',()=>openTask());
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{activeArea=b.dataset.area;renderReportSummary();render()}));document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{activeView=b.dataset.view;activeQuadrant='all';render()}));document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.filter;render()}));
   $('searchInput').addEventListener('input',e=>{searchTerm=e.target.value.trim().toLowerCase();render()});$('wipLimit').addEventListener('change',e=>{data.wipLimit=Math.max(1,Math.min(9,Number(e.target.value)||3));data.settingsUpdatedAt=new Date().toISOString();save();render()});
   // Quick keyboard actions
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.modal-backdrop.show').forEach(m=>m.classList.remove('show'))}if(e.key==='n'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openTask()}if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();$('searchInput').focus()}});
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'){$('newsDrawerBackdrop').classList.remove('show');document.querySelectorAll('.modal-backdrop.show').forEach(m=>m.classList.remove('show'))}if(e.key==='n'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openTask()}if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();$('searchInput').focus()}});
   // Pomodoro
   let remaining=25*60,interval=null;function fmt(s){return `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`}function timerDraw(){$('timerDisplay').textContent=fmt(remaining)}function timerStop(){clearInterval(interval);interval=null;$('timerToggle').textContent='▶';$('timerBox').classList.remove('running')}
   $('timerPreset').addEventListener('change',()=>{timerStop();remaining=Number($('timerPreset').value)*60;timerDraw()});$('timerToggle').addEventListener('click',()=>{if(interval){timerStop();return}$('timerToggle').textContent='Ⅱ';$('timerBox').classList.add('running');interval=setInterval(()=>{remaining--;timerDraw();if(remaining<=0){timerStop();const m=Number($('timerPreset').value);data.sessions.push({id:uid(),date:today(),minutes:m,at:new Date().toISOString()});save();render();remaining=m*60;timerDraw();toast(`专注完成，已记录 ${m} 分钟`);try{new AudioContext().close()}catch(e){}}},1000)});$('timerReset').addEventListener('click',()=>{timerStop();remaining=Number($('timerPreset').value)*60;timerDraw()});
@@ -499,41 +514,124 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     const key=b.dataset.report,r=data.reports.find(x=>x.periodKey===key||x.date===key);
     if(r)downloadText(`复盘报告-${r.date}.md`,reportMarkdown(r));
   });
-  // Information center: reminders are derived from live task data.
-  function getNotices(){
-    const t=today(),all=data.tasks.filter(x=>!['done','archive'].includes(x.status)),out=[];
-    all.filter(x=>x.due&&x.due<t).forEach(x=>out.push({kind:'overdue',title:'任务已逾期：'+x.title,desc:'截止日期 '+x.due+'，建议重新评估优先级和安排。',id:x.id}));
-    all.filter(x=>x.due===t).forEach(x=>out.push({kind:'due',title:'今天到期：'+x.title,desc:'这是今天需要关注的截止事项。',id:x.id}));
-    if(data.tasks.filter(x=>x.status==='doing').length>=data.wipLimit)out.push({kind:'wip',title:'进行中任务达到 WIP 上限',desc:`当前进行中 ${data.tasks.filter(x=>x.status==='doing').length} 项，上限 ${data.wipLimit} 项。建议先完成或暂停一项。`});
-    return out;
+  // GitHub-only news center: external JSON feed, GitHub Gist, manual items and read/favorite state.
+  let activeNewsFilter=data.newsFilter||'all';
+  function normaliseNews(raw,source='资讯源'){
+    const title=String(raw.title||raw.name||raw.headline||'未命名资讯').trim();
+    const url=String(raw.url||raw.link||raw.href||'').trim();
+    const id=String(raw.id||url||((title+'-'+(raw.publishedAt||raw.date||'')).slice(0,180)));
+    const previous=(data.newsItems||[]).find(x=>x.id===id||((x.url||'')&&x.url===url));
+    return {id,title,summary:String(raw.summary||raw.description||raw.contentSnippet||raw.excerpt||'').slice(0,1200),url,source:String(raw.source||raw.feed||raw.author||source),publishedAt:String(raw.publishedAt||raw.published_at||raw.date||raw.created_at||''),read:previous?!!previous.read:!!raw.read,favorite:previous?!!previous.favorite:!!raw.favorite,updatedAt:previous?.updatedAt||raw.updatedAt||new Date().toISOString()};
   }
-  function renderNotices(){
-    const notices=getNotices(),badge=$('infoBadge');badge.textContent=notices.length;badge.hidden=notices.length===0;
-    $('noticeList').innerHTML=notices.length?notices.map(n=>`<div class="notice-item"><div class="notice-mark">${n.kind==='overdue'?'!':n.kind==='due'?'◷':'W'}</div><div><strong>${escapeHtml(n.title)}</strong><p>${escapeHtml(n.desc)}</p></div>${n.id?`<button data-edit="${n.id}">查看任务</button>`:''}</div>`).join(''):'<div class="empty">暂无新的任务提醒。建议每天查看今日聚焦，并定期导出 JSON 备份。</div>';
+  function extractNewsArray(payload){
+    if(Array.isArray(payload))return payload;
+    if(payload&&Array.isArray(payload.items))return payload.items;
+    if(payload&&Array.isArray(payload.news))return payload.news;
+    if(payload&&Array.isArray(payload.articles))return payload.articles;
+    if(payload&&payload.data&&Array.isArray(payload.data.items))return payload.data.items;
+    if(payload&&payload.data&&Array.isArray(payload.data))return payload.data;
+    throw new Error('JSON 格式不符合要求：需要数组，或包含 items/news/articles 数组');
   }
-  $('infoBtn').addEventListener('click',()=>{renderNotices();showModal('infoModal')});
-  $('cloudSyncBtn').addEventListener('click',handleCloudClick);
-  $('cloudBackupBtn').addEventListener('click',()=>{$('cloudSyncModal').classList.remove('show');$('exportBtn').click()});
-  $('cloudAuthForm').addEventListener('submit',async e=>{
-    e.preventDefault();
-    if(!cloudClient){$('cloudAuthMessage').textContent='云端组件未能加载，请刷新页面并检查网络。';return}
-    const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
-    $('cloudSignInBtn').disabled=true;$('cloudSignUpBtn').disabled=true;
-    try{await cloudSignIn(email,password)}
-    catch(err){$('cloudAuthMessage').textContent=err.message||'登录失败';$('cloudAuthMessage').className='cloud-explain error'}
-    finally{$('cloudSignInBtn').disabled=false;$('cloudSignUpBtn').disabled=false}
+  function mergeNews(incoming,source){
+    const map=new Map((data.newsItems||[]).map(x=>[x.id,x]));
+    for(const raw of incoming){
+      const item=normaliseNews(raw,source),existing=map.get(item.id)||(data.newsItems||[]).find(x=>x.url&&x.url===item.url);
+      if(existing){item.read=!!existing.read;item.favorite=!!existing.favorite;if(existing.updatedAt)item.updatedAt=existing.updatedAt}
+      map.set(item.id,item);
+    }
+    data.newsItems=Array.from(map.values()).sort((a,b)=>(b.publishedAt||b.updatedAt||'').localeCompare(a.publishedAt||a.updatedAt||''));
+  }
+  function renderNewsBadge(){
+    const unread=(data.newsItems||[]).filter(x=>!x.read).length,badge=$('infoBadge');
+    badge.textContent=unread;badge.hidden=unread===0;
+  }
+  function renderNews(){
+    const all=data.newsItems||[];
+    const items=activeNewsFilter==='unread'?all.filter(x=>!x.read):activeNewsFilter==='favorite'?all.filter(x=>x.favorite):all;
+    document.querySelectorAll('[data-news-filter]').forEach(b=>b.classList.toggle('active',b.dataset.newsFilter===activeNewsFilter));
+    $('newsList').innerHTML=items.length?items.map(n=>{
+      const safeUrl=/^https?:\/\//i.test(n.url||'')?n.url:'';
+      const time=n.publishedAt?escapeHtml(n.publishedAt.replace('T',' ').slice(0,16)):'';
+      return `<article class="news-card ${n.read?'is-read':''}">
+        <a class="news-card-title" ${safeUrl?`href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" data-news-open="${escapeHtml(n.id)}"`:'href="#" data-news-open="${escapeHtml(n.id)}"'}>${escapeHtml(n.title)}</a>
+        ${n.summary?`<div class="news-card-summary">${escapeHtml(n.summary)}</div>`:''}
+        <div class="news-card-meta"><span>${escapeHtml(n.source||'资讯')}</span>${time?`<span>· ${time}</span>`:''}<span>· ${n.read?'已读':'未读'}</span></div>
+        <div class="news-card-actions"><button data-news-read="${escapeHtml(n.id)}">${n.read?'标为未读':'标为已读'}</button><button data-news-fav="${escapeHtml(n.id)}">${n.favorite?'★ 已收藏':'☆ 收藏'}</button>${safeUrl?`<button data-news-open-btn="${escapeHtml(n.id)}">打开链接 ↗</button>`:''}<button data-news-delete="${escapeHtml(n.id)}">删除</button></div>
+      </article>`;
+    }).join(''):'<div class="empty">暂无匹配的资讯</div>';
+    renderNewsBadge();
+  }
+  function refreshNewsScript(){
+    const gistId=String(data.newsConfig?.gistId||'YOUR_GIST_ID').trim()||'YOUR_GIST_ID';
+    $('newsPushScript').value=`curl -L -X PATCH "https://api.github.com/gists/${gistId}" \\\
+  -H "Accept: application/vnd.github+json" \\\
+  -H "Authorization: Bearer YOUR_GITHUB_TOKEN" \\\
+  -H "X-GitHub-Api-Version: 2022-11-28" \\\
+  -H "Content-Type: application/json" \\\
+  -d '{"files":{"flowboard-news.json":{"content":"[NEWS_JSON_ARRAY]"}}}'`;
+  }
+  function openNewsDrawer(){
+    $('newsFeedUrl').value=data.newsConfig?.feedUrl||'';$('newsGistId').value=data.newsConfig?.gistId||'';
+    refreshNewsScript();renderNews();$('newsDrawerBackdrop').classList.add('show');
+  }
+  async function refreshNews(){
+    const jobs=[],feedUrl=String(data.newsConfig?.feedUrl||'').trim(),gistId=String(data.newsConfig?.gistId||'').trim();
+    if(feedUrl)jobs.push((async()=>{
+      const res=await fetch(feedUrl,{cache:'no-store',headers:{'Accept':'application/json'}});
+      if(!res.ok)throw new Error('外部 JSON 请求失败：HTTP '+res.status);
+      mergeNews(extractNewsArray(await res.json()),'外部 JSON');return '外部 JSON';
+    })());
+    if(gistId)jobs.push((async()=>{
+      const res=await fetch('https://api.github.com/gists/'+encodeURIComponent(gistId),{cache:'no-store',headers:{'Accept':'application/vnd.github+json'}});
+      if(!res.ok)throw new Error('Gist 请求失败：HTTP '+res.status);
+      const gist=await res.json(),f=gist.files?.['flowboard-news.json'];if(!f)throw new Error('Gist 中没有 flowboard-news.json 文件');
+      let payload;if(f.content)payload=JSON.parse(f.content);else if(f.raw_url){const raw=await fetch(f.raw_url,{cache:'no-store'});if(!raw.ok)throw new Error('读取 Gist 原始文件失败');payload=await raw.json()}else throw new Error('Gist 文件内容无法读取');
+      mergeNews(extractNewsArray(payload),'GitHub Gist');return 'GitHub Gist';
+    })());
+    if(!jobs.length){renderNews();$('newsSourceStatus').textContent='请先设置外部 JSON 地址或 Gist ID；也可以手动添加资讯。';return}
+    $('newsSourceStatus').textContent='正在刷新资讯…';
+    const results=await Promise.allSettled(jobs),ok=[],errors=[];
+    results.forEach(r=>{if(r.status==='fulfilled')ok.push(r.value);else errors.push(r.reason?.message||'读取失败')});
+    save();renderNews();$('newsSourceStatus').textContent=ok.length?'已更新：'+ok.join('、')+(errors.length?'；部分来源失败：'+errors.join('；'):''):'刷新失败：'+errors.join('；');
+    toast(ok.length?'资讯已刷新':'资讯刷新失败，请检查来源地址和跨域设置');
+  }
+  $('infoBtn').addEventListener('click',openNewsDrawer);
+  $('newsCloseBtn').addEventListener('click',()=>$('newsDrawerBackdrop').classList.remove('show'));
+  $('newsDrawerBackdrop').addEventListener('click',e=>{if(e.target===$('newsDrawerBackdrop'))$('newsDrawerBackdrop').classList.remove('show')});
+  $('newsRefreshBtn').addEventListener('click',refreshNews);
+  $('newsSettingsToggle').addEventListener('click',()=>$('newsSettingsSection').hidden=!$('newsSettingsSection').hidden);
+  $('newsSaveFeedUrl').addEventListener('click',()=>{
+    const v=$('newsFeedUrl').value.trim();if(v&&!/^https?:\/\//i.test(v)){toast('请输入有效的 http/https JSON 地址');return}
+    data.newsConfig=data.newsConfig||{};data.newsConfig.feedUrl=v;save();toast(v?'资讯 JSON 地址已保存':'已清空外部 JSON 地址');
   });
-  $('cloudSignUpBtn').addEventListener('click',async()=>{
-    if(!cloudClient)return;
-    const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
-    if(!email||password.length<8){$('cloudAuthMessage').textContent='请填写有效邮箱，并设置至少 8 位密码。';$('cloudAuthMessage').className='cloud-explain error';return}
-    $('cloudSignInBtn').disabled=true;$('cloudSignUpBtn').disabled=true;
-    try{await cloudSignUp(email,password)}
-    catch(err){$('cloudAuthMessage').textContent=err.message||'注册失败';$('cloudAuthMessage').className='cloud-explain error'}
-    finally{$('cloudSignInBtn').disabled=false;$('cloudSignUpBtn').disabled=false}
+  $('newsSaveGistId').addEventListener('click',()=>{
+    const v=$('newsGistId').value.trim();if(v&&!/^[0-9a-f]{20,}$/i.test(v)){toast('Gist ID 格式不正确');return}
+    data.newsConfig=data.newsConfig||{};data.newsConfig.gistId=v;save();refreshNewsScript();toast(v?'Gist ID 已保存':'已清空 Gist ID');
   });
-  $('cloudSyncNowBtn').addEventListener('click',async()=>{try{await forceCloudSync()}catch(e){setCloudStatus('● 同步失败：'+(e.message||''),'warn')}});
-  $('cloudSignOutBtn').addEventListener('click',async()=>{try{await cloudSignOut()}catch(e){toast('退出失败：'+(e.message||''))}});
+  $('newsCopyScript').addEventListener('click',async()=>{
+    refreshNewsScript();try{await navigator.clipboard.writeText($('newsPushScript').value);toast('手机推送脚本已复制')}
+    catch(e){$('newsPushScript').select();const ok=document.execCommand('copy');toast(ok?'手机推送脚本已复制':'复制失败，请手动选择脚本')}
+  });
+  $('newsManualAdd').addEventListener('click',()=>{
+    const title=$('newsManualTitle').value.trim(),url=$('newsManualUrl').value.trim();
+    if(!title){toast('请先填写资讯标题');return}if(url&&!/^https?:\/\//i.test(url)){toast('资讯链接必须以 http:// 或 https:// 开头');return}
+    data.newsItems=data.newsItems||[];data.newsItems.unshift({id:'manual-'+uid(),title,url,summary:'',source:'手动添加',publishedAt:new Date().toISOString(),read:false,favorite:false,updatedAt:new Date().toISOString()});
+    $('newsManualTitle').value='';$('newsManualUrl').value='';save();renderNews();toast('资讯已添加');
+  });
+  document.querySelectorAll('[data-news-filter]').forEach(b=>b.addEventListener('click',()=>{activeNewsFilter=b.dataset.newsFilter;data.newsFilter=activeNewsFilter;save();renderNews()}));
+  $('newsMarkAllRead').addEventListener('click',()=>{
+    (data.newsItems||[]).forEach(n=>{n.read=true;n.updatedAt=new Date().toISOString()});save();renderNews();toast('全部资讯已标为已读');
+  });
+  $('newsList').addEventListener('click',e=>{
+    const read=e.target.closest('[data-news-read]'),fav=e.target.closest('[data-news-fav]'),del=e.target.closest('[data-news-delete]'),open=e.target.closest('[data-news-open]'),openBtn=e.target.closest('[data-news-open-btn]');
+    const id=read?.dataset.newsRead||fav?.dataset.newsFav||del?.dataset.newsDelete||open?.dataset.newsOpen||openBtn?.dataset.newsOpenBtn;if(!id)return;
+    const item=(data.newsItems||[]).find(x=>x.id===id);if(!item)return;
+    if(read)item.read=!item.read;if(fav)item.favorite=!item.favorite;if(del)data.newsItems=data.newsItems.filter(x=>x.id!==id);
+    if(open||openBtn){item.read=true;if(item.url&&/^https?:\/\//i.test(item.url))window.open(item.url,'_blank','noopener')}
+    item.updatedAt=new Date().toISOString();save();renderNews();
+  });
+
+  // Archive
   // Archive
   $('archiveBtn').addEventListener('click',openArchive);function openArchive(){const arr=data.tasks.filter(t=>t.status==='archive');$('archiveList').innerHTML=arr.length?arr.map(t=>`<div class="report-item"><b>${escapeHtml(t.title)}</b><p>${areaName[t.area]} · ${priorityName[t.priority]} · ${dateText((t.updatedAt||'').slice(0,10))}</p><button class="btn secondary" style="margin-top:7px" data-restore="${t.id}">恢复到待办箱</button> <button class="btn danger" style="margin-top:7px" data-delete-archive="${t.id}">永久删除</button></div>`).join(''):'<div class="empty">暂无归档任务</div>';showModal('archiveModal')}
   $('archiveList').addEventListener('click',e=>{const r=e.target.closest('[data-restore]'),d=e.target.closest('[data-delete-archive]');if(r){const t=data.tasks.find(x=>x.id===r.dataset.restore);if(t){t.status='inbox';save();openArchive();render();toast('任务已恢复')}}if(d&&confirm('永久删除这条归档任务？')){rememberCloudDelete('task',d.dataset.deleteArchive);data.tasks=data.tasks.filter(x=>x.id!==d.dataset.deleteArchive);save();openArchive();render()}});
@@ -544,7 +642,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function syncThemeLabel(){const dark=document.body.classList.contains('dark');$('themeIcon').textContent=dark?'☼':'☾';$('themeLabel').textContent=dark?'浅色模式':'深色模式';$('themeBtn').title=dark?'切换到浅色主题':'切换到深色主题'}
   $('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');data.theme=document.body.classList.contains('dark')?'dark':'light';data.settingsUpdatedAt=new Date().toISOString();save();syncThemeLabel()});
   // Initial date / theme
-  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNotices();updateCloudAccountUI();initCloud();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
+  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
 })();
 </script>
 </body>
