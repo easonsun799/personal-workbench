@@ -615,38 +615,35 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   }
   function refreshNewsScript(){
     const gistId=String(data.newsConfig?.gistId||'YOUR_GIST_ID').trim()||'YOUR_GIST_ID';
-    $('newsPushScript').value=`// 在 Scriptable / JSBox 等手机 JavaScript 脚本环境运行。
-const GIST_ID = "${gistId}";
-const GITHUB_TOKEN = "YOUR_GITHUB_TOKEN"; // 只在手机脚本中填写，勿放入网页
-const newsItems = [
-  {
-    id: "news-example-001",
-    title: "把这里替换为 daily-ai-digest 的资讯标题",
-    summary: "资讯摘要",
-    url: "https://example.com/article",
-    source: "每日 AI 资讯",
-    publishedAt: new Date().toISOString()
-  }
-];
-
-const response = await fetch(`https://api.github.com/gists/${GIST_ID}`, {
-  method: "PATCH",
-  headers: {
-    "Accept": "application/vnd.github+json",
-    "Authorization": `Bearer ${GITHUB_TOKEN}`,
-    "X-GitHub-Api-Version": "2022-11-28",
-    "Content-Type": "application/json"
-  },
-  body: JSON.stringify({
-    files: {
-      "flowboard-news.json": {
-        content: JSON.stringify(newsItems)
-      }
-    }
-  })
-});
-if (!response.ok) throw new Error(`Gist 推送失败：${response.status} ${await response.text()}`);
-console.log("资讯已推送到工作台 Gist");`;
+    const lines=[
+      '// 在 Scriptable / JSBox 等手机 JavaScript 脚本环境运行。',
+      'const GIST_ID = "'+gistId+'";',
+      'const GITHUB_TOKEN = "YOUR_GITHUB_TOKEN"; // 只在手机脚本中填写，勿放入网页',
+      'const newsItems = [',
+      '  {',
+      '    id: "news-example-001",',
+      '    title: "把这里替换为 daily-ai-digest 的资讯标题",',
+      '    summary: "资讯摘要",',
+      '    url: "https://example.com/article",',
+      '    source: "每日 AI 资讯",',
+      '    publishedAt: new Date().toISOString()',
+      '  }',
+      '];',
+      '',
+      'const response = await fetch("https://api.github.com/gists/" + GIST_ID, {',
+      '  method: "PATCH",',
+      '  headers: {',
+      '    "Accept": "application/vnd.github+json",',
+      '    "Authorization": "Bearer " + GITHUB_TOKEN,',
+      '    "X-GitHub-Api-Version": "2022-11-28",',
+      '    "Content-Type": "application/json"',
+      '  },',
+      '  body: JSON.stringify({files: {"flowboard-news.json": {content: JSON.stringify(newsItems)}}})',
+      '});',
+      'if (!response.ok) throw new Error("Gist 推送失败：" + response.status + " " + await response.text());',
+      'console.log("资讯已推送到工作台 Gist");'
+    ];
+    $('newsPushScript').value=lines.join('\\n');
   }
     function openNewsDrawer(){
     $('newsFeedUrl').value=data.newsConfig?.feedUrl||'';$('newsGistId').value=data.newsConfig?.gistId||'';
