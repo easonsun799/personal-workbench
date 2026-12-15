@@ -202,8 +202,278 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
   const uid=()=>`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`;
   const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light'});
   let data=load();let activeArea='all',activeFilter='all',activeView='board',activeQuadrant='all',searchTerm='';
+
+  // Supabase cloud sync: per-record merge with soft-deletes and Realtime.
+  const SUPABASE_URL='https://cqdglqcysbacajbufays.supabase.co';
+  const SUPABASE_PUBLISHABLE_KEY='sb_publishable_96Ne88RWcNAdUscznYYUlQ_WFFHAF_n';
+  const CLOUD_TABLE='workbench_records';
+  let cloudClient=null,cloudUser=null,cloudReady=false,cloudChannel=null,cloudSyncTimer=null,cloudSyncRunning=false,cloudSyncAgain=false,applyingRemote=false;
+  let cloudActivationPromise=null,cloudActivatingUserId=null;
+
+  function setCloudStatus(message,kind=''){
+    const el=$('cloudSyncStatus');if(el)el.textContent=message;
+    const btn=$('cloudSyncBtn');
+    if(btn){
+      btn.classList.toggle('cloud-connected',kind==='ok');
+      btn.classList.toggle('cloud-warning',kind==='warn');
+      btn.textContent=kind==='ok'?'☁ 已同步':kind==='warn'?'☁ 同步提醒':'☁ 云同步';
+    }
+    const email=$('cloudAccountEmail');if(email)email.textContent=cloudUser?'已登录：'+(cloudUser.email||'邮箱账号'):'当前保存方式：本地浏览器存储';
+    const signout=$('cloudSignOutBtn');if(signout)signout.style.display=cloudUser?'inline-block':'none';
+    const syncNow=$('cloudSyncNowBtn');if(syncNow)syncNow.style.display=cloudUser?'inline-block':'none';
+    const details=$('cloudSyncDetail');
+    if(details)details.textContent=cloudUser?'账号数据已绑定用户身份，其他设备登录同一账号后可同步。':'云端数据库已配置行级安全策略；未登录用户无法读取个人记录。';
+  }
+  function safeIso(value,fallback='1970-01-01T00:00:00.000Z'){
+    const d=value?new Date(value):new Date(fallback);
+    return Number.isNaN(d.getTime())?fallback:d.toISOString();
+  }
+  const cloudDeletedKey=(type,id)=>type+'::'+String(id);
+  function isCloudDeleted(type,id){
+    return (data._deletedRecords||[]).some(x=>x.entity_type===type&&x.entity_id===String(id));
+  }
+  function rememberCloudDelete(type,id,at=new Date().toISOString()){
+    data._deletedRecords=data._deletedRecords||[];
+    const key=cloudDeletedKey(type,id);
+    const old=data._deletedRecords.find(x=>cloudDeletedKey(x.entity_type,x.entity_id)===key);
+    if(old)old.updated_at=at;
+    else data._deletedRecords.push({entity_type:type,entity_id:String(id),updated_at:at});
+  }
+  function localCloudRecords(){
+    const rows=[];
+    for(const t of data.tasks||[]){
+      if(t.id&&!isCloudDeleted('task',t.id))
+        rows.push({entity_type:'task',entity_id:String(t.id),payload:t,is_deleted:false,updated_at:safeIso(t.updatedAt||t.completedAt||t.createdAt)});
+    }
+    for(const r of data.reports||[]){
+      const id=String(r.periodKey||r.date||r.id||'');
+      if(id&&!isCloudDeleted('report',id))
+        rows.push({entity_type:'report',entity_id:id,payload:r,is_deleted:false,updated_at:safeIso(r.updatedAt||r.date)});
+    }
+    for(const s of data.sessions||[]){
+      const id=String(s.id||s.at||'');
+      if(id&&!isCloudDeleted('session',id))
+        rows.push({entity_type:'session',entity_id:id,payload:s,is_deleted:false,updated_at:safeIso(s.at||s.date)});
+    }
+    rows.push({entity_type:'setting',entity_id:'main',payload:{wipLimit:data.wipLimit,theme:data.theme},is_deleted:false,updated_at:safeIso(data.settingsUpdatedAt)});
+    for(const [id,markdown] of Object.entries(data.reviewDrafts||{})){
+      if(!isCloudDeleted('draft',id))
+        rows.push({entity_type:'draft',entity_id:String(id),payload:{markdown},is_deleted:false,updated_at:safeIso((data.reviewDraftsUpdatedAt||{})[id])});
+    }
+    for(const x of data._deletedRecords||[])
+      rows.push({entity_type:x.entity_type,entity_id:String(x.entity_id),payload:{},is_deleted:true,updated_at:safeIso(x.updated_at)});
+    return rows;
+  }
+  function localRecordTime(type,item,id){
+    if(type==='task')return safeIso(item.updatedAt||item.completedAt||item.createdAt);
+    if(type==='report')return safeIso(item.updatedAt||item.date);
+    if(type==='session')return safeIso(item.at||item.date);
+    if(type==='setting')return safeIso(data.settingsUpdatedAt);
+    if(type==='draft')return safeIso((data.reviewDraftsUpdatedAt||{})[id]);
+    return '1970-01-01T00:00:00.000Z';
+  }
+  function findLocalRecord(type,id){
+    if(type==='task')return data.tasks.find(x=>String(x.id)===String(id))||null;
+    if(type==='report')return data.reports.find(x=>String(x.periodKey||x.date||x.id)===String(id))||null;
+    if(type==='session')return data.sessions.find(x=>String(x.id||x.at)===String(id))||null;
+    if(type==='setting')return {wipLimit:data.wipLimit,theme:data.theme};
+    if(type==='draft')return data.reviewDrafts?.[id]===undefined?null:{markdown:data.reviewDrafts[id]};
+    return null;
+  }
+  function applyCloudRow(row){
+    const type=row.entity_type,id=String(row.entity_id);
+    if(row.is_deleted){
+      rememberCloudDelete(type,id,row.updated_at);
+      if(type==='task')data.tasks=data.tasks.filter(x=>String(x.id)!==id);
+      else if(type==='report')data.reports=data.reports.filter(x=>String(x.periodKey||x.date||x.id)!==id);
+      else if(type==='session')data.sessions=data.sessions.filter(x=>String(x.id||x.at)!==id);
+      else if(type==='setting'){data.wipLimit=3;data.theme='light'}
+      else if(type==='draft'&&data.reviewDrafts)delete data.reviewDrafts[id];
+      return;
+    }
+    data._deletedRecords=(data._deletedRecords||[]).filter(x=>cloudDeletedKey(x.entity_type,x.entity_id)!==cloudDeletedKey(type,id));
+    const p=row.payload||{};
+    if(type==='task'){
+      const i=data.tasks.findIndex(x=>String(x.id)===id);if(i>=0)data.tasks[i]=p;else data.tasks.unshift(p);
+    } else if(type==='report'){
+      const i=data.reports.findIndex(x=>String(x.periodKey||x.date||x.id)===id);if(i>=0)data.reports[i]=p;else data.reports.unshift(p);
+    } else if(type==='session'){
+      const i=data.sessions.findIndex(x=>String(x.id||x.at)===id);if(i>=0)data.sessions[i]=p;else data.sessions.push(p);
+    } else if(type==='setting'){
+      data.wipLimit=Math.max(1,Math.min(9,Number(p.wipLimit)||3));
+      data.theme=p.theme==='dark'?'dark':'light';
+      data.settingsUpdatedAt=row.updated_at;
+    } else if(type==='draft'){
+      data.reviewDrafts=data.reviewDrafts||{};
+      data.reviewDraftsUpdatedAt=data.reviewDraftsUpdatedAt||{};
+      data.reviewDrafts[id]=String(p.markdown||'');
+      data.reviewDraftsUpdatedAt[id]=row.updated_at;
+    }
+  }
+  function persistCloudMerge(){
+    applyingRemote=true;
+    try{
+      localStorage.setItem(KEY,JSON.stringify(data));
+      if(data.theme==='dark')document.body.classList.add('dark');else document.body.classList.remove('dark');
+      syncThemeLabel();render();
+    }finally{applyingRemote=false}
+  }
+  async function mergeRemoteRows(remoteRows){
+    const remoteMap=new Map((remoteRows||[]).map(r=>[cloudDeletedKey(r.entity_type,r.entity_id),r]));
+    const localMap=new Map(localCloudRecords().map(r=>[cloudDeletedKey(r.entity_type,r.entity_id),r]));
+    const upserts=[];
+    for(const row of remoteRows||[]){
+      const key=cloudDeletedKey(row.entity_type,row.entity_id),local=localMap.get(key);
+      if(!local){applyCloudRow(row);continue}
+      const localTime=new Date(local.updated_at).getTime(),remoteTime=new Date(row.updated_at).getTime();
+      if(remoteTime>localTime)applyCloudRow(row);
+      else if(localTime>remoteTime)upserts.push({...local,user_id:cloudUser.id});
+    }
+    for(const local of localCloudRecords()){
+      const key=cloudDeletedKey(local.entity_type,local.entity_id);
+      if(!remoteMap.has(key))upserts.push({...local,user_id:cloudUser.id});
+    }
+    if(upserts.length){
+      const {error}=await cloudClient.from(CLOUD_TABLE).upsert(upserts,{onConflict:'user_id,entity_type,entity_id'});
+      if(error)throw error;
+    }
+    persistCloudMerge();
+  }
+  async function syncLocalCloudNow(){
+    if(!cloudReady||!cloudClient||!cloudUser)return;
+    if(cloudSyncRunning){cloudSyncAgain=true;return}
+    cloudSyncRunning=true;
+    try{
+      do{
+        cloudSyncAgain=false;
+        const {data:remoteRows,error}=await cloudClient.from(CLOUD_TABLE)
+          .select('user_id,entity_type,entity_id,payload,is_deleted,updated_at')
+          .eq('user_id',cloudUser.id);
+        if(error)throw error;
+        await mergeRemoteRows(remoteRows||[]);
+      }while(cloudSyncAgain);
+      setCloudStatus('● 云端已同步','ok');
+    }catch(e){
+      setCloudStatus('● 云端同步失败：'+(e.message||'请检查网络'),'warn');
+    }finally{cloudSyncRunning=false}
+  }
+  function scheduleCloudSync(){
+    if(applyingRemote||!cloudReady||!cloudUser)return;
+    clearTimeout(cloudSyncTimer);
+    setCloudStatus('● 有本地更改，准备同步…','warn');
+    cloudSyncTimer=setTimeout(()=>syncLocalCloudNow(),900);
+  }
+  function updateCloudAccountUI(){
+    const signed=!!cloudUser,form=$('cloudAuthForm'),msg=$('cloudAuthMessage');
+    if(form)form.style.display=signed?'none':'block';
+    if(msg){
+      msg.textContent=signed?'已登录：'+(cloudUser.email||'邮箱账号')+'。可点击“云同步”查看状态或退出登录。':'首次使用请注册账号。注册后可能需要先到邮箱点击验证链接。';
+      msg.className='cloud-explain'+(signed?' success':'');
+    }
+    const email=$('cloudEmail');if(email&&signed)email.value=cloudUser.email||'';
+    setCloudStatus(signed?(cloudReady?'● 云端已同步':'● 正在初始化云端同步'):'● 尚未登录，当前仅保存在本设备',signed&&cloudReady?'ok':'');
+  }
+  async function activateCloudSession(session){
+    const user=session?.user;if(!user)return;
+    if(cloudUser?.id===user.id&&cloudReady)return;
+    if(cloudActivationPromise&&cloudActivatingUserId===user.id)return cloudActivationPromise;
+    cloudUser=user;cloudReady=false;cloudActivatingUserId=user.id;
+    cloudActivationPromise=(async()=>{
+      try{
+        setCloudStatus('● 正在读取云端数据…','warn');
+        const {data:remoteRows,error}=await cloudClient.from(CLOUD_TABLE)
+          .select('user_id,entity_type,entity_id,payload,is_deleted,updated_at')
+          .eq('user_id',user.id);
+        if(error)throw error;
+        await mergeRemoteRows(remoteRows||[]);
+        cloudReady=true;
+        if(cloudChannel){await cloudClient.removeChannel(cloudChannel);cloudChannel=null}
+        cloudChannel=cloudClient.channel('workbench-records-'+user.id)
+          .on('postgres_changes',{event:'*',schema:'public',table:CLOUD_TABLE,filter:'user_id=eq.'+user.id},payload=>{
+            const row=payload.new;if(!row||row.user_id!==user.id)return;
+            const local=findLocalRecord(row.entity_type,String(row.entity_id));
+            const localTime=local?new Date(localRecordTime(row.entity_type,local,String(row.entity_id))).getTime():0;
+            if(row.is_deleted||new Date(row.updated_at).getTime()>localTime){
+              applyCloudRow(row);persistCloudMerge();
+            }
+          }).subscribe(status=>{
+            if(status==='SUBSCRIBED')setCloudStatus('● 云端已连接，实时同步开启','ok');
+            else if(status==='CHANNEL_ERROR'||status==='TIMED_OUT')setCloudStatus('● 实时连接暂时中断，仍可本地操作','warn');
+          });
+        updateCloudAccountUI();
+        setCloudStatus('● 云端已同步','ok');
+        toast('云端数据已同步');
+      }catch(e){
+        cloudReady=false;
+        setCloudStatus('● 同步失败：'+(e.message||'请检查网络或数据库权限'),'warn');
+        updateCloudAccountUI();
+      }
+    })();
+    try{return await cloudActivationPromise}
+    finally{cloudActivationPromise=null;cloudActivatingUserId=null}
+  }
+  function handleCloudClick(){
+    if(cloudUser){updateCloudAccountUI();showModal('cloudSyncModal')}
+    else {updateCloudAccountUI();showModal('cloudAuthModal')}
+  }
+  async function cloudSignIn(email,password){
+    const {data:result,error}=await cloudClient.auth.signInWithPassword({email,password});
+    if(error)throw error;
+    await activateCloudSession(result.session);
+    closeModal('cloudAuthModal');
+  }
+  async function cloudSignUp(email,password){
+    const {data:result,error}=await cloudClient.auth.signUp({email,password,options:{emailRedirectTo:location.origin+location.pathname}});
+    if(error)throw error;
+    if(result.session){await activateCloudSession(result.session);closeModal('cloudAuthModal')}
+    else{
+      const msg=$('cloudAuthMessage');
+      msg.textContent='注册申请已提交。请打开邮箱中的验证邮件，点击验证链接后返回此工作台登录。';
+      msg.className='cloud-explain success';
+    }
+  }
+  async function cloudSignOut(){
+    if(!cloudClient)return;
+    if(!confirm('退出登录后，本设备仍保留当前本地数据，但不会继续云同步。确定退出？'))return;
+    if(cloudChannel){await cloudClient.removeChannel(cloudChannel);cloudChannel=null}
+    const {error}=await cloudClient.auth.signOut();if(error)throw error;
+    cloudReady=false;cloudUser=null;updateCloudAccountUI();
+    setCloudStatus('● 已退出，当前仅保存在本设备');
+    closeModal('cloudSyncModal');toast('已退出云同步账号');
+  }
+  async function forceCloudSync(){
+    if(!cloudUser||!cloudClient){showModal('cloudAuthModal');return}
+    if(!cloudReady){
+      const {data:sessionData,error}=await cloudClient.auth.getSession();if(error)throw error;
+      await activateCloudSession(sessionData.session);
+    }else await syncLocalCloudNow();
+  }
+  function initCloud(){
+    if(!window.supabase?.createClient){
+      setCloudStatus('● 云端组件加载失败，请刷新页面','warn');
+      const msg=$('cloudAuthMessage');if(msg)msg.textContent='Supabase 客户端暂时无法加载。请检查网络或 CDN 访问后刷新页面。';
+      return;
+    }
+    cloudClient=window.supabase.createClient(SUPABASE_URL,SUPABASE_PUBLISHABLE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+    cloudClient.auth.onAuthStateChange((event,session)=>{
+      setTimeout(()=>{
+        if(session?.user)activateCloudSession(session);
+        else if(event==='SIGNED_OUT'){
+          if(cloudChannel){cloudClient.removeChannel(cloudChannel);cloudChannel=null}
+          cloudUser=null;cloudReady=false;updateCloudAccountUI();
+          setCloudStatus('● 已退出，当前仅保存在本设备');
+        }
+      },0);
+    });
+    cloudClient.auth.getSession().then(({data:sessionData,error})=>{
+      if(error){setCloudStatus('● 登录状态读取失败','warn');return}
+      if(sessionData.session?.user)activateCloudSession(sessionData.session);
+      else {updateCloudAccountUI();setCloudStatus('● 尚未登录，当前仅保存在本设备')}
+    });
+  }
+
   function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&Array.isArray(x.tasks)?{...defaultData(),...x}:defaultData()}catch(e){return defaultData()}}
-  function save(){try{localStorage.setItem(KEY,JSON.stringify(data));document.querySelector('.cloud-label').textContent='● 本地已保存'}catch(e){toast('浏览器存储空间不足，请导出备份')}}
+  function save(){try{data.updatedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(data));document.querySelector('.cloud-label').textContent=cloudUser?'● 已登录，自动同步':'● 本地自动保存';scheduleCloudSync()}catch(e){toast('浏览器存储空间不足，请导出备份')}}
   function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('show');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('show'),2300)}
   const areaName={work:'工作',personal:'个人',growth:'成长'},statusName={inbox:'待办箱',today:'今日聚焦',doing:'进行中',done:'已完成',archive:'归档'},priorityName={urgent:'紧急',high:'高',medium:'中',low:'低'};
   const quadrantNames={q1:'重要且紧急',q2:'重要不紧急',q3:'紧急不重要',q4:'不重要不紧急'};
@@ -234,16 +504,16 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
   }
   function cardHtml(t){const overdue=t.due&&t.due<today()&&t.status!=='done';return `<article class="task priority-${t.priority} ${t.status==='done'?'done-task':''}" draggable="true" data-task="${t.id}"><div class="task-top"><div class="task-title">${t.mit?'★ ':''}${escapeHtml(t.title)}</div><button class="task-more" data-edit="${t.id}" aria-label="编辑任务">⋯</button></div>${t.desc?`<div class="task-desc">${escapeHtml(t.desc)}</div>`:''}<div class="task-meta"><span class="tag tag-priority ${t.priority}">${priorityName[t.priority]}</span><span class="quadrant-tag ${quadrantOf(t)}">${quadrantText(t)}</span>${overdue?`<span class="tag tag-overdue">已逾期</span>`:t.due?`<span class="tag tag-due">◷ ${dateText(t.due)}</span>`:''}<span class="tag tag-area">▣ ${areaName[t.area]}</span>${t.mit?'<span class="tag tag-mit">★ MIT</span>':''}${t.tag?`<span class="tag" style="background:#f1f3f8;color:#7e8999">${escapeHtml(t.tag)}</span>`:''}</div><div class="task-actions">${t.status!=='today'?`<button data-move="${t.id}" data-to="today">设为今日</button>`:''}${t.status!=='doing'?`<button data-move="${t.id}" data-to="doing">开始执行</button>`:''}${t.status!=='done'?`<button data-move="${t.id}" data-to="done">完成 ✓</button>`:`<button data-move="${t.id}" data-to="inbox">撤销完成</button>`}</div></article>`}
   function bindDrag(){document.querySelectorAll('.task').forEach(el=>{el.addEventListener('dragstart',e=>{e.dataTransfer.setData('text/plain',el.dataset.task);e.dataTransfer.effectAllowed='move'});});document.querySelectorAll('.column').forEach(col=>{col.addEventListener('dragover',e=>{e.preventDefault();col.classList.add('drag-over')});col.addEventListener('dragleave',()=>col.classList.remove('drag-over'));col.addEventListener('drop',e=>{e.preventDefault();col.classList.remove('drag-over');moveTask(e.dataTransfer.getData('text/plain'),col.dataset.status)})})}
-  function moveTask(id,to){const t=data.tasks.find(x=>x.id===id);if(!t)return;if(to==='doing'&&t.status!=='doing'&&data.tasks.filter(x=>x.status==='doing').length>=data.wipLimit){toast(`进行中已达到 WIP 上限 ${data.wipLimit}，请先完成或暂停一项`);return}t.status=to;if(to==='done'){t.completedAt=new Date().toISOString();t.completedDate=today()}else{delete t.completedAt;delete t.completedDate}save();render();toast(`已移动到「${statusName[to]}」`)}
+  function moveTask(id,to){const t=data.tasks.find(x=>x.id===id);if(!t)return;if(to==='doing'&&t.status!=='doing'&&data.tasks.filter(x=>x.status==='doing').length>=data.wipLimit){toast(`进行中已达到 WIP 上限 ${data.wipLimit}，请先完成或暂停一项`);return}t.status=to;t.updatedAt=new Date().toISOString();if(to==='done'){t.completedAt=new Date().toISOString();t.completedDate=today()}else{delete t.completedAt;delete t.completedDate}save();render();toast(`已移动到「${statusName[to]}」`)}
   function openTask(id='',status='inbox'){$('taskForm').reset();$('taskId').value='';$('taskModalTitle').textContent=id?'编辑任务':'新建任务';$('deleteTaskBtn').style.display=id?'inline-block':'none';$('taskStatus').value=status;$('taskArea').value=activeArea==='all'?'work':activeArea;$('taskPriority').value='high';$('taskDue').value='';$('taskMit').value='no';$('taskImportance').value='important';$('taskUrgency').value='not-urgent';if(id){const t=data.tasks.find(x=>x.id===id);if(!t)return;$('taskId').value=t.id;$('taskTitle').value=t.title;$('taskDesc').value=t.desc||'';$('taskArea').value=t.area;$('taskStatus').value=t.status;$('taskPriority').value=t.priority;$('taskDue').value=t.due||'';$('taskTag').value=t.tag||'';$('taskMit').value=t.mit?'yes':'no';$('taskImportance').value=importanceOf(t);$('taskUrgency').value=urgencyOf(t)}showModal('taskModal');setTimeout(()=>$('taskTitle').focus(),80)}
   function showModal(id){$(id).classList.add('show')}function closeModal(id){$(id).classList.remove('show')}
   $('taskForm').addEventListener('submit',e=>{e.preventDefault();const id=$('taskId').value,title=$('taskTitle').value.trim(),status=$('taskStatus').value;if(!title)return;const old=id?data.tasks.find(x=>x.id===id):null;if(status==='doing'&&old?.status!=='doing'&&data.tasks.filter(x=>x.status==='doing').length>=data.wipLimit){toast(`进行中已达到 WIP 上限 ${data.wipLimit}`);return}const t={id:id||uid(),title,desc:$('taskDesc').value.trim(),area:$('taskArea').value,status,priority:$('taskPriority').value,due:$('taskDue').value,importance:$('taskMit').value==='yes'?'important':$('taskImportance').value,urgency:$('taskUrgency').value,tag:$('taskTag').value.trim(),mit:$('taskMit').value==='yes',createdAt:old?.createdAt||new Date().toISOString(),createdDate:old?.createdDate||today(),updatedAt:new Date().toISOString()};if(status==='done'||(status==='archive'&&old?.completedDate)){t.completedAt=old?.completedAt||new Date().toISOString();t.completedDate=old?.completedDate||today()}else{delete t.completedAt;delete t.completedDate}if(old)Object.assign(old,t);else data.tasks.unshift(t);save();closeModal('taskModal');render();toast(id?'任务已更新':'任务已创建')});
   $('taskMit').addEventListener('change',()=>{if($('taskMit').value==='yes')$('taskImportance').value='important'});
-  $('deleteTaskBtn').addEventListener('click',()=>{const id=$('taskId').value;if(!id)return;if(confirm('确定删除这个任务？此操作无法撤销。')){data.tasks=data.tasks.filter(t=>t.id!==id);save();closeModal('taskModal');render();toast('任务已删除')}});
+  $('deleteTaskBtn').addEventListener('click',()=>{const id=$('taskId').value;if(!id)return;if(confirm('确定删除这个任务？此操作无法撤销。')){rememberCloudDelete('task',id);data.tasks=data.tasks.filter(t=>t.id!==id);save();closeModal('taskModal');render();toast('任务已删除')}});
   document.addEventListener('click',e=>{const q=e.target.closest('[data-quadrant]');if(q){const selected=q.dataset.quadrant;activeQuadrant=selected==='all'?'all':(activeQuadrant===selected?'all':selected);render();return}const edit=e.target.closest('[data-edit]');if(edit){openTask(edit.dataset.edit);return}const move=e.target.closest('[data-move]');if(move){moveTask(move.dataset.move,move.dataset.to);return}const add=e.target.closest('[data-add]');if(add){openTask('',add.dataset.add);return}const close=e.target.closest('[data-close]');if(close)closeModal(close.dataset.close)});
   $('newTaskBtn').addEventListener('click',()=>openTask());
   document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{activeArea=b.dataset.area;renderReportSummary();render()}));document.querySelectorAll('[data-view]').forEach(b=>b.addEventListener('click',()=>{activeView=b.dataset.view;render()}));document.querySelectorAll('.filter').forEach(b=>b.addEventListener('click',()=>{activeFilter=b.dataset.filter;render()}));
-  $('searchInput').addEventListener('input',e=>{searchTerm=e.target.value.trim().toLowerCase();render()});$('wipLimit').addEventListener('change',e=>{data.wipLimit=Math.max(1,Math.min(9,Number(e.target.value)||3));save();render()});
+  $('searchInput').addEventListener('input',e=>{searchTerm=e.target.value.trim().toLowerCase();render()});$('wipLimit').addEventListener('change',e=>{data.wipLimit=Math.max(1,Math.min(9,Number(e.target.value)||3));data.settingsUpdatedAt=new Date().toISOString();save();render()});
   // Quick keyboard actions
   document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.querySelectorAll('.modal-backdrop.show').forEach(m=>m.classList.remove('show'))}if(e.key==='n'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!e.ctrlKey&&!e.metaKey){e.preventDefault();openTask()}if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)){e.preventDefault();$('searchInput').focus()}});
   // Pomodoro
@@ -315,7 +585,9 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
   document.querySelectorAll('[data-report-mode]').forEach(b=>b.addEventListener('click',()=>{activeReportMode=b.dataset.reportMode;renderReportEditor()}));
   $('includeAllBoards').addEventListener('change',renderReportEditor);
   $('reportMarkdownEditor').addEventListener('input',()=>{
-    data.reviewDrafts=data.reviewDrafts||{};data.reviewDrafts[reportPeriodKey(activeReportMode)]=$('reportMarkdownEditor').value;save();
+    const key=reportPeriodKey(activeReportMode);
+    data.reviewDrafts=data.reviewDrafts||{};data.reviewDraftsUpdatedAt=data.reviewDraftsUpdatedAt||{};
+    data.reviewDrafts[key]=$('reportMarkdownEditor').value;data.reviewDraftsUpdatedAt[key]=new Date().toISOString();save();
   });
   function saveCurrentReport(){
     const mode=activeReportMode,key=reportPeriodKey(mode),markdown=$('reportMarkdownEditor').value;
@@ -379,19 +651,39 @@ body.dark .tabs,body.dark .stat-pill,body.dark .timer,body.dark .soft-btn,body.d
     $('noticeList').innerHTML=notices.length?notices.map(n=>`<div class="notice-item"><div class="notice-mark">${n.kind==='overdue'?'!':n.kind==='due'?'◷':'W'}</div><div><strong>${escapeHtml(n.title)}</strong><p>${escapeHtml(n.desc)}</p></div>${n.id?`<button data-edit="${n.id}">查看任务</button>`:''}</div>`).join(''):'<div class="empty">暂无新的任务提醒。建议每天查看今日聚焦，并定期导出 JSON 备份。</div>';
   }
   $('infoBtn').addEventListener('click',()=>{renderNotices();showModal('infoModal')});
-  $('cloudSyncBtn').addEventListener('click',()=>showModal('cloudSyncModal'));
+  $('cloudSyncBtn').addEventListener('click',handleCloudClick);
   $('cloudBackupBtn').addEventListener('click',()=>{$('cloudSyncModal').classList.remove('show');$('exportBtn').click()});
+  $('cloudAuthForm').addEventListener('submit',async e=>{
+    e.preventDefault();
+    if(!cloudClient){$('cloudAuthMessage').textContent='云端组件未能加载，请刷新页面并检查网络。';return}
+    const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
+    $('cloudSignInBtn').disabled=true;$('cloudSignUpBtn').disabled=true;
+    try{await cloudSignIn(email,password)}
+    catch(err){$('cloudAuthMessage').textContent=err.message||'登录失败';$('cloudAuthMessage').className='cloud-explain error'}
+    finally{$('cloudSignInBtn').disabled=false;$('cloudSignUpBtn').disabled=false}
+  });
+  $('cloudSignUpBtn').addEventListener('click',async()=>{
+    if(!cloudClient)return;
+    const email=$('cloudEmail').value.trim(),password=$('cloudPassword').value;
+    if(!email||password.length<8){$('cloudAuthMessage').textContent='请填写有效邮箱，并设置至少 8 位密码。';$('cloudAuthMessage').className='cloud-explain error';return}
+    $('cloudSignInBtn').disabled=true;$('cloudSignUpBtn').disabled=true;
+    try{await cloudSignUp(email,password)}
+    catch(err){$('cloudAuthMessage').textContent=err.message||'注册失败';$('cloudAuthMessage').className='cloud-explain error'}
+    finally{$('cloudSignInBtn').disabled=false;$('cloudSignUpBtn').disabled=false}
+  });
+  $('cloudSyncNowBtn').addEventListener('click',async()=>{try{await forceCloudSync()}catch(e){setCloudStatus('● 同步失败：'+(e.message||''),'warn')}});
+  $('cloudSignOutBtn').addEventListener('click',async()=>{try{await cloudSignOut()}catch(e){toast('退出失败：'+(e.message||''))}});
   // Archive
   $('archiveBtn').addEventListener('click',openArchive);function openArchive(){const arr=data.tasks.filter(t=>t.status==='archive');$('archiveList').innerHTML=arr.length?arr.map(t=>`<div class="report-item"><b>${escapeHtml(t.title)}</b><p>${areaName[t.area]} · ${priorityName[t.priority]} · ${dateText((t.updatedAt||'').slice(0,10))}</p><button class="btn secondary" style="margin-top:7px" data-restore="${t.id}">恢复到待办箱</button> <button class="btn danger" style="margin-top:7px" data-delete-archive="${t.id}">永久删除</button></div>`).join(''):'<div class="empty">暂无归档任务</div>';showModal('archiveModal')}
-  $('archiveList').addEventListener('click',e=>{const r=e.target.closest('[data-restore]'),d=e.target.closest('[data-delete-archive]');if(r){const t=data.tasks.find(x=>x.id===r.dataset.restore);if(t){t.status='inbox';save();openArchive();render();toast('任务已恢复')}}if(d&&confirm('永久删除这条归档任务？')){data.tasks=data.tasks.filter(x=>x.id!==d.dataset.deleteArchive);save();openArchive();render()}});
+  $('archiveList').addEventListener('click',e=>{const r=e.target.closest('[data-restore]'),d=e.target.closest('[data-delete-archive]');if(r){const t=data.tasks.find(x=>x.id===r.dataset.restore);if(t){t.status='inbox';save();openArchive();render();toast('任务已恢复')}}if(d&&confirm('永久删除这条归档任务？')){rememberCloudDelete('task',d.dataset.deleteArchive);data.tasks=data.tasks.filter(x=>x.id!==d.dataset.deleteArchive);save();openArchive();render()}});
   $('archiveDoneBtn').addEventListener('click',()=>{const arr=data.tasks.filter(t=>t.status==='done');if(!arr.length){toast('没有可归档的已完成任务');return}if(confirm(`将 ${arr.length} 项已完成任务归档？`)){arr.forEach(t=>{t.status='archive';t.updatedAt=new Date().toISOString()});save();render();toast('已归档')}});
   // Backup / restore
   function downloadText(name,content,type='text/plain;charset=utf-8'){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url)}
   $('exportBtn').addEventListener('click',()=>{downloadText(`个人工作台备份-${today()}.json`,JSON.stringify(data,null,2),'application/json');toast('备份文件已导出')});$('importBtn').addEventListener('click',()=>$('importFile').click());$('importFile').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{const x=JSON.parse(await f.text());if(!x||!Array.isArray(x.tasks))throw new Error('格式不正确');if(!confirm('导入将覆盖当前浏览器中的任务和复盘数据，建议先导出当前备份。继续吗？'))return;data={...defaultData(),...x};save();render();toast('数据导入成功')}catch(err){toast('导入失败：文件格式不正确')}finally{e.target.value=''}});
   function syncThemeLabel(){const dark=document.body.classList.contains('dark');$('themeIcon').textContent=dark?'☼':'☾';$('themeLabel').textContent=dark?'浅色模式':'深色模式';$('themeBtn').title=dark?'切换到浅色主题':'切换到深色主题'}
-  $('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');data.theme=document.body.classList.contains('dark')?'dark':'light';save();syncThemeLabel()});
+  $('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');data.theme=document.body.classList.contains('dark')?'dark':'light';data.settingsUpdatedAt=new Date().toISOString();save();syncThemeLabel()});
   // Initial date / theme
-  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNotices();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
+  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNotices();updateCloudAccountUI();initCloud();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
 })();
 </script>
 </body>
