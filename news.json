@@ -1,8 +1,30 @@
 {
-  "updatedAt": "2026-12-17T05:05:40Z",
+  "updatedAt": "2026-12-17T05:29:33Z",
   "windowDays": 14,
   "successfulFeeds": 8,
   "items": [
+    {
+      "id": "e045913a52f0dfcc4d44",
+      "title": "Meet the new Gemini agent, built to stay steps ahead - blog.google",
+      "summary": "Meet the new Gemini agent, built to stay steps ahead blog.google",
+      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQb1gycjdPWU5SLVdDcFpweHgxV3BwYldZTTZtdENtRGM1Y3MtOF9RY3otcTN2SmFPbWhxV1NQWUlEdDlFZTN5MWtHNkxTWkRGQ3lwUGNIdUJUblE1R1ZaY1RmSGVfOXdoRVJSRDZDQkhvamh4UEMwZ1NoeDNZZXRuQQ?oc=5",
+      "source": "blog.google",
+      "category": "AI 官方动态",
+      "publishedAt": "2026-12-17T05:22:44Z",
+      "read": false,
+      "favorite": false
+    },
+    {
+      "id": "300292be3ed19b9c1702",
+      "title": "The biggest upgrade to Gemini Live yet - blog.google",
+      "summary": "The biggest upgrade to Gemini Live yet blog.google",
+      "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxOdnJOX19rVERHYnlsWW4zNFQzRWxyN3RMOENnVDdyZTF6d2hNUTJ6UDY5NWIyUzI3dVhFTkN3cktiS2hWVGhFMmlMY1RkeXhVZEpXTUpadGhDWWVkMlJPRkoyM3Y3ZURPRlJSZVNKOUZNNEVkbl9QNWl1c09nWlNqU3RkY3VtRk0?oc=5",
+      "source": "blog.google",
+      "category": "AI 官方动态",
+      "publishedAt": "2026-12-17T05:22:44Z",
+      "read": false,
+      "favorite": false
+    },
     {
       "id": "a69d53c116b332d9e91c",
       "title": "How Higgsfield built a fast-growing business around AI video",
@@ -22,28 +44,6 @@
       "source": "中国新闻网",
       "category": "跨境电商",
       "publishedAt": "2026-12-17T04:44:00Z",
-      "read": false,
-      "favorite": false
-    },
-    {
-      "id": "e045913a52f0dfcc4d44",
-      "title": "Meet the new Gemini agent, built to stay steps ahead - blog.google",
-      "summary": "Meet the new Gemini agent, built to stay steps ahead blog.google",
-      "url": "https://news.google.com/rss/articles/CBMigAFBVV95cUxQb1gycjdPWU5SLVdDcFpweHgxV3BwYldZTTZtdENtRGM1Y3MtOF9RY3otcTN2SmFPbWhxV1NQWUlEdDlFZTN5MWtHNkxTWkRGQ3lwUGNIdUJUblE1R1ZaY1RmSGVfOXdoRVJSRDZDQkhvamh4UEMwZ1NoeDNZZXRuQQ?oc=5",
-      "source": "blog.google",
-      "category": "AI 官方动态",
-      "publishedAt": "2026-12-17T04:42:07Z",
-      "read": false,
-      "favorite": false
-    },
-    {
-      "id": "300292be3ed19b9c1702",
-      "title": "The biggest upgrade to Gemini Live yet - blog.google",
-      "summary": "The biggest upgrade to Gemini Live yet blog.google",
-      "url": "https://news.google.com/rss/articles/CBMihwFBVV95cUxOdnJOX19rVERHYnlsWW4zNFQzRWxyN3RMOENnVDdyZTF6d2hNUTJ6UDY5NWIyUzI3dVhFTkN3cktiS2hWVGhFMmlMY1RkeXhVZEpXTUpadGhDWWVkMlJPRkoyM3Y3ZURPRlJSZVNKOUZNNEVkbl9QNWl1c09nWlNqU3RkY3VtRk0?oc=5",
-      "source": "blog.google",
-      "category": "AI 官方动态",
-      "publishedAt": "2026-12-17T04:15:01Z",
       "read": false,
       "favorite": false
     },
@@ -77,6 +77,17 @@
       "source": "雨果跨境",
       "category": "跨境电商",
       "publishedAt": "2026-12-17T02:26:29Z",
+      "read": false,
+      "favorite": false
+    },
+    {
+      "id": "f213efc43c7efea9071d",
+      "title": "资生堂深圳第十四分公司注销营业执照正副本作废- 品牌 - 亿邦动力网",
+      "summary": "资生堂深圳第十四分公司注销营业执照正副本作废- 品牌 亿邦动力网",
+      "url": "https://news.google.com/rss/articles/CBMiVkFVX3lxTE1vc0hjbzYtNENMUFozXzBZbDI5U0Ztc044d2w1by1jUXNmSVFwQmc0OHBtMEk0MV9sZUhNaDlkOFRXQ0FBZng1ZmhnQUtQWDB4SmYyTFdR?oc=5",
+      "source": "亿邦动力网",
+      "category": "电商行业",
+      "publishedAt": "2026-12-17T02:19:35Z",
       "read": false,
       "favorite": false
     },
@@ -136,10 +147,10 @@
       "favorite": false
     },
     {
-      "id": "486b0215eb58c3cfce55",
+      "id": "d752bd41205149dfddf5",
       "title": "京东云前总裁All in养老：7999元机器人能撬动3亿老人市场吗？ - AgeClub",
       "summary": "京东云前总裁All in养老：7999元机器人能撬动3亿老人市场吗？ AgeClub",
-      "url": "https://news.google.com/rss/articles/CBMiV0FVX3lxTE5tVzNnbThfWGR1NkRxRnhESlJIZW9rOUJ0bjloWm94LU9VMHBhOGVPMUxaMENyS2JHUUVYUlNjSXRzYUVVZzU3WEw5endJM3FRLUZGYUNYcw?oc=5",
+      "url": "https://news.google.com/rss/articles/CBMiVEFVX3lxTFBHRHVMTWsyc3I2VVVINlVhMWxFcVhOUXZiTjFxMTlzaG0zNC1tTGMyam5qV0ZHaVFGWkFjX185N2ZUQmphQmtkeVo2VmZzWlZxQWNXTQ?oc=5",
       "source": "AgeClub",
       "category": "国内电商",
       "publishedAt": "2026-12-17T00:33:29Z",
@@ -565,6 +576,17 @@
       "favorite": false
     },
     {
+      "id": "5e0c83d0a90811547b75",
+      "title": "京东零售JD SPACE业务总经理：以京东生态资源和互联网思维解题线下商业 - 京报网",
+      "summary": "京东零售JD SPACE业务总经理：以京东生态资源和互联网思维解题线下商业 京报网",
+      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTE1WUVhBZG50ck01VGJsR3BkZVJfUjE3bHhfdWFHeEZReEsxeTVlalJ6QkV3Zi1CeFlQOVo1YUxjUnlkSklRQXNFMVVkV0FmRXdSRkg3ZDNKYk1GRFpPVXJFeVVYYnNHS3RaWXRFOXFRMjNsdw?oc=5",
+      "source": "京报网",
+      "category": "国内电商",
+      "publishedAt": "2026-12-16T12:09:00Z",
+      "read": false,
+      "favorite": false
+    },
+    {
       "id": "ac87399beaa9ddbfd20d",
       "title": "36Kr 直播 - 36Kr",
       "summary": "36Kr 直播 36Kr",
@@ -653,13 +675,13 @@
       "favorite": false
     },
     {
-      "id": "2625c74dcc99eb1f68e5",
-      "title": "德国几乎所有Saturn门店将关闭，京东与Ceconomy有何计划？ - 新浪网",
-      "summary": "德国几乎所有Saturn门店将关闭，京东与Ceconomy有何计划？ 新浪网",
-      "url": "https://news.google.com/rss/articles/CBMickFVX3lxTFBlTjlLSVpEbFJyeTQwTnlfbTdXd1dOZmtTRGtLVU9PYUp3SWtMMzdMRWhUajA3MkFXRDR3cnVyYWVERjhraUVNUzk3YzhNQjAzajItcFpnQUFicWtfMGNtallnN1J6cjBpWC1GcUhFMU5GQQ?oc=5",
-      "source": "新浪网",
-      "category": "国内电商",
-      "publishedAt": "2026-12-16T10:41:30Z",
+      "id": "a71d50ccb752b55a249a",
+      "title": "拉美跨境电商红利正当时？这是一份来自先行者的入场指南 - 财联社",
+      "summary": "拉美跨境电商红利正当时？这是一份来自先行者的入场指南 财联社",
+      "url": "https://news.google.com/rss/articles/CBMiSEFVX3lxTFB2cjBBOWFZRHc5V19tVm5EaEI4T0t1Xy1hYU5LN2RvUThzbmZoVVpaYkI5Z1E4VU5YOGtPdEttbnJ1Ty1XS3hpVA?oc=5",
+      "source": "财联社",
+      "category": "跨境电商",
+      "publishedAt": "2026-12-16T10:48:38Z",
       "read": false,
       "favorite": false
     },
@@ -742,10 +764,10 @@
     },
     {
       "id": "1a71303b17258bb51605",
-      "title": "京东豪掷百亿拿下欧洲千店，刘强东要硬刚亚马逊了？ - 新浪财经_金融信息服务商",
-      "summary": "京东豪掷百亿拿下欧洲千店，刘强东要硬刚亚马逊了？ 新浪财经_金融信息服务商",
+      "title": "京东豪掷百亿拿下欧洲千店，刘强东要硬刚亚马逊了？ - 新浪财经",
+      "summary": "京东豪掷百亿拿下欧洲千店，刘强东要硬刚亚马逊了？ 新浪财经",
       "url": "https://news.google.com/rss/articles/CBMib0FVX3lxTE9pcTdyb1pSRVRIYUMzSHA5YXFtczdGdnJiN2hLaVJqS0VFeWpCSDBUU2dWV29DTVhCdk5jdUtXYnNhUzQzNTB3emlkZ2txUnlCYTBjbm9kMWgzWkZTbW4yWVAtSTg0NlJ6UGRCRUdMSQ?oc=5",
-      "source": "新浪财经_金融信息服务商",
+      "source": "新浪财经",
       "category": "国内电商",
       "publishedAt": "2026-12-16T08:46:17Z",
       "read": false,
@@ -1078,28 +1100,6 @@
       "source": "中房网",
       "category": "国内电商",
       "publishedAt": "2026-12-16T03:07:23Z",
-      "read": false,
-      "favorite": false
-    },
-    {
-      "id": "cec967f88c557d9c067a",
-      "title": "亚马逊全球开店发布2027年出口跨境电商增长全战略 - 电商派",
-      "summary": "亚马逊全球开店发布2027年出口跨境电商增长全战略 电商派",
-      "url": "https://news.google.com/rss/articles/CBMiYEFVX3lxTE9BSWNubDR4RC0wNG1EU1loYjA3NV9BdDA4OU5ZcnQ4a2FWZWZURk5mSHlyUTFKMjFxX0FaV1BuUHRfMDBPWnlwcTZBbUh6UnpNOXlmd1dzQVVLS3hvUkI1MQ?oc=5",
-      "source": "电商派",
-      "category": "跨境电商",
-      "publishedAt": "2026-12-16T02:21:00Z",
-      "read": false,
-      "favorite": false
-    },
-    {
-      "id": "bf870a08f98fae381c89",
-      "title": "拼多多8天自动收货的经济学：资金快一天，产线快一圈 - 中华网财经",
-      "summary": "拼多多8天自动收货的经济学：资金快一天，产线快一圈 中华网财经",
-      "url": "https://news.google.com/rss/articles/CBMibkFVX3lxTE1YRW9RYU9Cd3J0OFBHb3pMdzVaTWZZSUYtQjB3TWZ1ZXhSbFk2NUVGMUFUNG02NHo3Y1NBWXhDNjdwcU9uSW9fVDRzSWd2Rl93Nk9mb215YXoyWFZMWm16TTJYcjNIdnVQYzVid2JR?oc=5",
-      "source": "中华网财经",
-      "category": "国内电商",
-      "publishedAt": "2026-12-16T02:19:05Z",
       "read": false,
       "favorite": false
     }
