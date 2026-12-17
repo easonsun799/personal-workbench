@@ -129,7 +129,25 @@ body.dark .quadrant-drop-hint{border-color:#53627a;color:#8190a7}
 .news-source-status{font-size:10px;color:#8793a4;padding:2px 0 9px}
 .news-list{display:flex;flex-direction:column;gap:9px}
 .news-card{padding:12px 12px 11px;border:1px solid #e8ecf2;border-radius:13px;background:white;box-shadow:0 2px 7px rgba(35,51,76,.025)}
-.news-card.is-read{opacity:.68}.news-card-title{font-size:12px;line-height:1.5;font-weight:750;color:#2d3b51;text-decoration:none}.news-card-summary{font-size:10px;line-height:1.6;color:#79869a;margin-top:6px;white-space:pre-line}
+.news-card.is-read{opacity:.78}
+.news-digest-head{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.news-digest-date{font-size:11px;font-weight:800;color:#2f405a}
+.news-digest-badge{font-size:9px;color:#3975cf;background:#edf4ff;border-radius:8px;padding:4px 7px}
+.news-digest-body{margin-top:12px;color:#35445b;font-size:12px;line-height:1.85;overflow-wrap:anywhere}
+.news-digest-body h3{margin:16px 0 7px;padding-bottom:5px;border-bottom:1px solid #edf0f5;font-size:13px;color:#2d3d56}
+.news-digest-body p{margin:7px 0}
+.news-digest-body .digest-bullet{padding-left:12px;position:relative;margin:8px 0}
+.news-digest-body .digest-bullet:before{content:"•";position:absolute;left:0;color:#6e8fbd}
+.news-digest-body strong{color:#243853}
+.news-digest-body blockquote{margin:7px 0 10px;padding:7px 10px;border-left:3px solid #9db7de;background:#f5f8fc;border-radius:0 8px 8px 0;color:#687890}
+.news-digest-body hr{border:0;border-top:1px solid #e9edf3;margin:13px 0}
+.news-digest-actions{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
+.news-digest-actions button,.news-digest-actions a{background:#f1f4f8;color:#65758b;padding:6px 9px;border-radius:7px;font-size:10px;text-decoration:none;border:0}
+.news-digest-meta{font-size:9px;color:#95a0af;margin-top:9px}
+body.dark .news-digest-date,body.dark .news-digest-body,body.dark .news-digest-body strong{color:#e0e7f1}
+body.dark .news-digest-body h3{color:#d8e2f0;border-color:#35445a}
+body.dark .news-digest-body blockquote{background:#25334a;color:#b7c5d8;border-color:#6384b6}
+body.dark .news-digest-actions button,body.dark .news-digest-actions a{background:#2a3950;color:#bdc9d9}
 .news-card-meta{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin-top:8px;font-size:9px;color:#95a0af}
 .news-card-actions{display:flex;gap:6px;margin-top:9px}.news-card-actions button{background:#f1f4f8;color:#65758b;padding:5px 8px;border-radius:7px;font-size:10px}
 .github-sync-status{font-size:11px;line-height:1.6;border-radius:11px;padding:10px 12px;background:#f3f6fa;color:#69778b}
@@ -254,45 +272,26 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
 <div class="news-backdrop" id="newsDrawerBackdrop">
   <aside class="news-drawer" role="dialog" aria-modal="true" aria-labelledby="newsDrawerTitle">
     <header class="news-drawer-head">
-      <div class="news-title-wrap"><strong id="newsDrawerTitle">▣ 资讯推送</strong><span class="local-pill">自动更新</span></div>
-      <button class="icon-btn" id="newsRefreshBtn" title="刷新资讯">↻</button>
-      <button class="soft-btn" id="newsSettingsToggle">接入设置</button>
+      <div class="news-title-wrap"><strong id="newsDrawerTitle">▣ 每日早报</strong><span class="local-pill">Daily AI Digest</span></div>
+      <button class="icon-btn" id="newsRefreshBtn" title="刷新早报">↻</button>
+      <button class="soft-btn" id="newsSettingsToggle">来源说明</button>
       <button class="close" id="newsCloseBtn" aria-label="关闭">×</button>
     </header>
     <div class="news-drawer-content">
-      <section class="news-settings" id="newsSettingsSection">
-        <div class="news-section-title">内置资讯源：AI 官方动态、AI 行业新闻、商业科技、国内电商、跨境电商；每小时自动更新。</div>
-        <div class="news-section-title">方式 A：自定义外部资讯 JSON 地址（可选）</div>
-        <div class="news-inline">
-          <input id="newsFeedUrl" type="url" placeholder="https://example.com/news.json（需允许跨域 CORS）">
-          <button class="btn primary-btn" id="newsSaveFeedUrl">保存</button>
-        </div>
-        <div class="news-section-title" style="margin-top:13px">方式 B：从你的手机推送脚本同步到这里（推荐）</div>
-        <div class="news-inline">
-          <input id="newsGistId" type="text" placeholder="GitHub Gist ID">
-          <button class="btn secondary" id="newsSaveGistId">保存</button>
-        </div>
-        <div class="news-script-row"><textarea id="newsPushScript" readonly spellcheck="false" aria-label="手机资讯推送脚本"></textarea></div>
-        <div class="news-script-actions"><button class="btn secondary" id="newsCopyScript">复制推送脚本</button><span class="report-hint">脚本中的 GitHub Token 只填写在你自己的手机快捷指令中，不会写入网页。</span></div>
-        <p class="news-security-note">提示：GitHub Secret Gist 是“知道链接即可访问”，不等于私有仓库。资讯可以放入 Gist，请勿推送私人任务、密码或敏感信息。</p>
-      </section>
-      <section class="news-manual">
-        <div class="news-section-title">手动添加—条测试/自选资讯</div>
-        <div class="news-inline news-manual-row">
-          <input id="newsManualTitle" type="text" placeholder="资讯标题...">
-          <input id="newsManualUrl" type="url" placeholder="链接（可选）">
-          <button class="btn primary-btn" id="newsManualAdd">添加</button>
-        </div>
+      <section class="news-settings" id="newsSettingsSection" hidden>
+        <div class="news-section-title">内容来源：easonsun799/daily-ai-digest</div>
+        <p class="news-security-note">早报由你原有的 GitHub Actions 自动运行，使用 Gemini 生成国内外 AI / 科技动态、脑科学与认知研究、每日思维模型、英语好句和书中金句。本工作台只读取早报结果，不重复抓取、不重新改写。</p>
+        <p class="news-security-note">早报保存在 personal-workbench-data 私有仓库中，通过你已经配置的 GitHub 私有仓库令牌读取；不会把早报正文放进公开网页代码。</p>
       </section>
       <div class="news-filterbar">
         <div class="news-filter-tabs">
-          <button class="active" data-news-filter="all">全部</button>
+          <button class="active" data-news-filter="all">全部早报</button>
           <button data-news-filter="unread">未读</button>
           <button data-news-filter="favorite">★ 收藏</button>
         </div>
         <button class="btn secondary" id="newsMarkAllRead">全部标为已读</button>
       </div>
-      <div class="news-source-status" id="newsSourceStatus">默认资讯源每小时自动更新；打开面板时也会立即刷新。</div>
+      <div class="news-source-status" id="newsSourceStatus">正在连接 Daily AI Digest…</div>
       <div class="news-list" id="newsList"></div>
     </div>
   </aside>
@@ -332,7 +331,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   const $=id=>document.getElementById(id);
   const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const uid=()=>`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`;
-  const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsItems:[],newsConfig:{feedUrl:'',gistId:''},newsFilter:'all',newsLastFetchedAt:''});
+  const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsItems:[],newsConfig:{feedUrl:'',gistId:''},newsFilter:'all',newsLastFetchedAt:'',dailyDigestState:{}});
   let data=load();let activeArea='all',activeFilter='all',activeView='board',activeQuadrant='all',searchTerm='';
 
   function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&Array.isArray(x.tasks)?{...defaultData(),...x}:defaultData()}catch(e){return defaultData()}}
@@ -364,7 +363,14 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     const ld=local.reviewDrafts||{},rd=remote.reviewDrafts||{},lt=local.reviewDraftsUpdatedAt||{},rt=remote.reviewDraftsUpdatedAt||{};
     merged.reviewDrafts={...rd,...ld};merged.reviewDraftsUpdatedAt={...rt,...lt};
     for(const [k,v] of Object.entries(rd))if(new Date(rt[k]||0).getTime()>new Date(lt[k]||0).getTime()){merged.reviewDrafts[k]=v;merged.reviewDraftsUpdatedAt[k]=rt[k]}
-    merged.newsConfig={...(remote.newsConfig||{}),...(local.newsConfig||{})};merged.newsFilter=local.newsFilter||remote.newsFilter||'all';return merged;
+    merged.newsConfig={...(remote.newsConfig||{}),...(local.newsConfig||{})};merged.newsFilter=local.newsFilter||remote.newsFilter||'all';
+    const localDigestState=local.dailyDigestState||{},remoteDigestState=remote.dailyDigestState||{};
+    merged.dailyDigestState={...remoteDigestState,...localDigestState};
+    for(const [date,state] of Object.entries(remoteDigestState)){
+      const localState=localDigestState[date];
+      if(!localState||new Date(state.updatedAt||0).getTime()>new Date(localState.updatedAt||0).getTime())merged.dailyDigestState[date]=state;
+    }
+    return merged;
   }
   async function writeGithubState(state,sha){const c=getGithubConfig(),path='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/'+githubFilePath();const body={message:'Sync personal workbench data',content:b64EncodeUtf8(JSON.stringify(state,null,2)),branch:c.branch};if(sha)body.sha=sha;return ghApi(path,{method:'PUT',body:JSON.stringify(body)})}
   function persistMerged(){localStorage.setItem(KEY,JSON.stringify(data));if(data.theme==='dark')document.body.classList.add('dark');else document.body.classList.remove('dark');syncThemeLabel();render()}
@@ -610,163 +616,112 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     const key=b.dataset.report,r=data.reports.find(x=>x.periodKey===key||x.date===key);
     if(r)downloadText(`复盘报告-${r.date}.md`,reportMarkdown(r));
   });
-  // GitHub-only news center: external JSON feed, GitHub Gist, manual items and read/favorite state.
+  // Daily AI Digest: read the original Markdown output from the private workbench data repository.
   let activeNewsFilter=data.newsFilter||'all';
-  function normaliseNews(raw,source='资讯源'){
-    const title=String(raw.title||raw.name||raw.headline||'未命名资讯').trim();
-    const url=String(raw.url||raw.link||raw.href||'').trim();
-    const id=String(raw.id||url||((title+'-'+(raw.publishedAt||raw.date||'')).slice(0,180)));
-    const previous=(data.newsItems||[]).find(x=>x.id===id||((x.url||'')&&x.url===url));
-    return {id,title,summary:String(raw.summary||raw.description||raw.contentSnippet||raw.excerpt||'').slice(0,1200),url,source:String(raw.source||raw.feed||raw.author||source),category:String(raw.category||raw.type||'综合'),publishedAt:String(raw.publishedAt||raw.published_at||raw.date||raw.created_at||''),read:previous?!!previous.read:!!raw.read,favorite:previous?!!previous.favorite:!!raw.favorite,updatedAt:previous?.updatedAt||raw.updatedAt||new Date().toISOString()};
-  }
-  function extractNewsArray(payload){
-    if(Array.isArray(payload))return payload;
-    if(payload&&Array.isArray(payload.items))return payload.items;
-    if(payload&&Array.isArray(payload.news))return payload.news;
-    if(payload&&Array.isArray(payload.articles))return payload.articles;
-    if(payload&&payload.data&&Array.isArray(payload.data.items))return payload.data.items;
-    if(payload&&payload.data&&Array.isArray(payload.data))return payload.data;
-    throw new Error('JSON 格式不符合要求：需要数组，或包含 items/news/articles 数组');
-  }
-  function mergeNews(incoming,source){
-    const map=new Map((data.newsItems||[]).map(x=>[x.id,x]));
-    for(const raw of incoming){
-      const item=normaliseNews(raw,source);
-      let existing=map.get(item.id);
-      if(!existing&&item.url)existing=Array.from(map.values()).find(x=>x.url&&x.url===item.url);
-      if(existing){
-        item.read=!!existing.read;item.favorite=!!existing.favorite;
-        if(existing.updatedAt)item.updatedAt=existing.updatedAt;
+  let dailyDigestItems=[];
+  function digestState(date){return (data.dailyDigestState||{})[date]||{read:false,favorite:false,updatedAt:''}}
+  function renderDigestMarkdown(markdown){
+    const lines=String(markdown||'').replace(/\r/g,'').split('\n');
+    const out=[];
+    for(const raw of lines){
+      const line=raw.trim();
+      if(!line)continue;
+      if(line.startsWith('# '))continue;
+      if(line.startsWith('## ')){out.push('<h3>'+escapeHtml(line.replace(/^##\s*/,''))+'</h3>');continue}
+      if(line==='---'){out.push('<hr>');continue}
+      if(line.startsWith('> ')){
+        const quote=escapeHtml(line.slice(2)).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+        out.push('<blockquote>'+quote+'</blockquote>');continue;
       }
-      map.set(item.id,item);
+      if(line.startsWith('- ')){
+        const item=escapeHtml(line.slice(2)).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+        out.push('<p class="digest-bullet">'+item+'</p>');continue;
+      }
+      const paragraph=escapeHtml(line).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+      out.push('<p>'+paragraph+'</p>');
     }
-    data.newsItems=Array.from(map.values()).sort((a,b)=>(b.publishedAt||b.updatedAt||'').localeCompare(a.publishedAt||a.updatedAt||''));
+    return out.join('');
   }
   function renderNewsBadge(){
-    const unread=(data.newsItems||[]).filter(x=>!x.read).length,badge=$('infoBadge');
-    badge.textContent=unread;badge.hidden=unread===0;
+    const unread=dailyDigestItems.filter(x=>!digestState(x.date).read).length;
+    const badge=$('infoBadge');badge.textContent=unread;badge.hidden=unread===0;
   }
   function renderNews(){
-    const all=data.newsItems||[];
-    const items=activeNewsFilter==='unread'?all.filter(x=>!x.read):activeNewsFilter==='favorite'?all.filter(x=>x.favorite):all;
+    const all=dailyDigestItems;
+    const items=activeNewsFilter==='unread'?all.filter(x=>!digestState(x.date).read):activeNewsFilter==='favorite'?all.filter(x=>digestState(x.date).favorite):all;
     document.querySelectorAll('[data-news-filter]').forEach(b=>b.classList.toggle('active',b.dataset.newsFilter===activeNewsFilter));
-    $('newsList').innerHTML=items.length?items.map(n=>{
-      const safeUrl=/^https?:\/\//i.test(n.url||'')?n.url:'';
-      const time=n.publishedAt?escapeHtml(n.publishedAt.replace('T',' ').slice(0,16)):'';
-      return `<article class="news-card ${n.read?'is-read':''}">
-        <a class="news-card-title" ${safeUrl?`href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" data-news-open="${escapeHtml(n.id)}"`:'href="#" data-news-open="${escapeHtml(n.id)}"'}>${escapeHtml(n.title)}</a>
-        ${n.summary?`<div class="news-card-summary">${escapeHtml(n.summary)}</div>`:''}
-        <div class="news-card-meta"><span>${escapeHtml(n.source||'资讯')}</span><span>· ${escapeHtml(n.category||'综合')}</span>${time?`<span>· ${time}</span>`:''}<span>· ${n.read?'已读':'未读'}</span></div>
-        <div class="news-card-actions"><button data-news-read="${escapeHtml(n.id)}">${n.read?'标为未读':'标为已读'}</button><button data-news-fav="${escapeHtml(n.id)}">${n.favorite?'★ 已收藏':'☆ 收藏'}</button>${safeUrl?`<button data-news-open-btn="${escapeHtml(n.id)}">打开链接 ↗</button>`:''}<button data-news-delete="${escapeHtml(n.id)}">删除</button></div>
+    $('newsList').innerHTML=items.length?items.map((item,index)=>{
+      const state=digestState(item.date),date=escapeHtml(item.date),isLatest=index===0;
+      return `<article class="news-card ${state.read?'is-read':''}">
+        <div class="news-digest-head"><span class="news-digest-date">${date} · 每日认知早报</span>${isLatest?'<span class="news-digest-badge">最新一期</span>':''}</div>
+        <div class="news-digest-body">${renderDigestMarkdown(item.markdown)}</div>
+        <div class="news-digest-meta">来源：Daily AI Digest · GitHub Actions / Gemini</div>
+        <div class="news-digest-actions">
+          <button data-digest-read="${date}">${state.read?'标为未读':'标为已读'}</button>
+          <button data-digest-fav="${date}">${state.favorite?'★ 已收藏':'☆ 收藏'}</button>
+          <a href="${escapeHtml(item.sourceUrl||('https://github.com/easonsun799/daily-ai-digest/blob/main/history/'+item.date+'.txt'))}" target="_blank" rel="noopener noreferrer">查看原始早报 ↗</a>
+        </div>
       </article>`;
-    }).join(''):'<div class="empty">暂无匹配的资讯</div>';
+    }).join(''):'<div class="empty">当前筛选条件下没有早报。点击刷新，或检查私有仓库同步配置。</div>';
     renderNewsBadge();
   }
-  function refreshNewsScript(){
-    const gistId=String(data.newsConfig?.gistId||'YOUR_GIST_ID').trim()||'YOUR_GIST_ID';
-    const lines=[
-      '// 在 Scriptable / JSBox 等手机 JavaScript 脚本环境运行。',
-      '(async () => {',
-      '  const GIST_ID = "'+gistId+'";',
-      '  const GITHUB_TOKEN = "YOUR_GITHUB_TOKEN"; // 用只包含 gist 权限的 Token',
-      '  const newsItems = [',
-      '    {',
-      '      id: "news-example-001",',
-      '      title: "把这里替换为 daily-ai-digest 的资讯标题",',
-      '      summary: "资讯摘要",',
-      '      url: "https://example.com/article",',
-      '      source: "每日 AI 资讯",',
-      '      publishedAt: new Date().toISOString()',
-      '    }',
-      '  ];',
-      '  const response = await fetch("https://api.github.com/gists/" + GIST_ID, {',
-      '    method: "PATCH",',
-      '    headers: {',
-      '      "Accept": "application/vnd.github+json",',
-      '      "Authorization": "Bearer " + GITHUB_TOKEN,',
-      '      "X-GitHub-Api-Version": "2022-11-28",',
-      '      "Content-Type": "application/json"',
-      '    },',
-      '    body: JSON.stringify({files: {"flowboard-news.json": {content: JSON.stringify(newsItems)}}})',
-      '  });',
-      '  if (!response.ok) throw new Error("Gist 推送失败：" + response.status + " " + await response.text());',
-      '  console.log("资讯已推送到工作台 Gist");',
-      '})().catch(console.error);'
-    ];
-    $('newsPushScript').value=lines.join(String.fromCharCode(10));
-  }
-    function openNewsDrawer(){
-    $('newsFeedUrl').value=data.newsConfig?.feedUrl||'';$('newsGistId').value=data.newsConfig?.gistId||'';
-    refreshNewsScript();renderNews();$('newsDrawerBackdrop').classList.add('show');refreshNews({quiet:true});
+  function openNewsDrawer(){
+    $('newsSettingsSection').hidden=true;
+    renderNews();
+    $('newsDrawerBackdrop').classList.add('show');
+    refreshNews({quiet:true});
   }
   async function refreshNews(options={}){
     const quiet=!!options.quiet;
-    const jobs=[],feedUrl=String(data.newsConfig?.feedUrl||'').trim(),gistId=String(data.newsConfig?.gistId||'').trim();
-    jobs.push((async()=>{
-      const url=new URL('news.json',location.href);url.searchParams.set('_',String(Date.now()));
-      const res=await fetch(url.toString(),{cache:'no-store',headers:{'Accept':'application/json'}});
-      if(!res.ok)throw new Error('内置资讯源请求失败：HTTP '+res.status+'，请检查自动更新任务是否运行');
-      const payload=await res.json(),items=extractNewsArray(payload);
-      if(!items.length)throw new Error('内置资讯源暂时没有可展示的新闻');
-      mergeNews(items,'工作台自动资讯');
-      return '内置资讯（'+items.length+' 条）';
-    })());
-    if(feedUrl)jobs.push((async()=>{
-      const res=await fetch(feedUrl,{cache:'no-store',headers:{'Accept':'application/json'}});
-      if(!res.ok)throw new Error('外部 JSON 请求失败：HTTP '+res.status);
-      const payload=await res.json();mergeNews(extractNewsArray(payload),'外部 JSON');return '外部 JSON';
-    })());
-    if(gistId)jobs.push((async()=>{
-      const res=await fetch('https://api.github.com/gists/'+encodeURIComponent(gistId),{cache:'no-store',headers:{'Accept':'application/vnd.github+json'}});
-      if(!res.ok)throw new Error('Gist 请求失败：HTTP '+res.status);
-      const gist=await res.json(),f=gist.files?.['flowboard-news.json'];if(!f)throw new Error('Gist 中没有 flowboard-news.json 文件');
-      let payload;if(f.content)payload=JSON.parse(f.content);else if(f.raw_url){const raw=await fetch(f.raw_url,{cache:'no-store'});if(!raw.ok)throw new Error('读取 Gist 原始文件失败');payload=await raw.json()}else throw new Error('Gist 文件内容无法读取');
-      mergeNews(extractNewsArray(payload),'GitHub Gist');return 'GitHub Gist';
-    })());
-    $('newsSourceStatus').textContent='正在刷新最近资讯…';
-    const results=await Promise.allSettled(jobs),ok=[],errors=[];
-    results.forEach(r=>{if(r.status==='fulfilled')ok.push(r.value);else errors.push(r.reason?.message||'读取失败')});
-    if(ok.length){data.newsLastFetchedAt=new Date().toISOString();save()}
-    renderNews();
-    const stamp=data.newsLastFetchedAt?new Date(data.newsLastFetchedAt).toLocaleString():'尚未成功更新';
-    $('newsSourceStatus').textContent=ok.length?'已更新：'+ok.join('、')+'；本机刷新时间：'+stamp+(errors.length?'；部分来源失败：'+errors.join('；'):''):'刷新失败：'+errors.join('；')+'。已有旧资讯不会被删除。';
-    if(!quiet)toast(ok.length?'资讯已刷新':'资讯刷新失败，请稍后重试');
-    return ok.length>0;
+    if(!getGithubToken()){
+      $('newsSourceStatus').textContent='尚未配置私有仓库访问令牌。请先在工作台的 GitHub 同步中连接 personal-workbench-data。';
+      if(!quiet)toast('请先配置 GitHub 私有仓库同步');
+      return false;
+    }
+    const c=getGithubConfig();
+    $('newsSourceStatus').textContent='正在读取你自己的 Daily AI Digest 早报…';
+    try{
+      const path='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/daily-ai-digest/index.json?ref='+encodeURIComponent(c.branch||'main');
+      const file=await ghApi(path);
+      if(!file.content)throw new Error('早报索引文件为空或没有读取权限');
+      const payload=JSON.parse(b64DecodeUtf8(file.content));
+      if(payload.source!=='easonsun799/daily-ai-digest'||!Array.isArray(payload.items))throw new Error('早报数据格式不正确');
+      dailyDigestItems=payload.items.filter(x=>x&&x.date&&x.markdown).sort((a,b)=>b.date.localeCompare(a.date));
+      if(!dailyDigestItems.length)throw new Error('早报索引中没有历史内容');
+      renderNews();
+      const latest=dailyDigestItems[0].date;
+      const updated=payload.updatedAt?new Date(payload.updatedAt).toLocaleString():'未知';
+      $('newsSourceStatus').textContent='已连接原始早报仓库 · 共 '+dailyDigestItems.length+' 期 · 最新：'+latest+' · 数据同步：'+updated;
+      if(!quiet)toast('Daily AI Digest 已刷新');
+      return true;
+    }catch(e){
+      $('newsSourceStatus').textContent='读取 Daily AI Digest 失败：'+(e.message||'请检查 personal-workbench-data 的令牌权限和早报同步文件。');
+      if(!quiet)toast('早报读取失败');
+      renderNews();
+      return false;
+    }
   }
   $('infoBtn').addEventListener('click',openNewsDrawer);
   $('newsCloseBtn').addEventListener('click',()=>$('newsDrawerBackdrop').classList.remove('show'));
   $('newsDrawerBackdrop').addEventListener('click',e=>{if(e.target===$('newsDrawerBackdrop'))$('newsDrawerBackdrop').classList.remove('show')});
-  $('newsRefreshBtn').addEventListener('click',refreshNews);
+  $('newsRefreshBtn').addEventListener('click',()=>refreshNews());
   $('newsSettingsToggle').addEventListener('click',()=>$('newsSettingsSection').hidden=!$('newsSettingsSection').hidden);
-  $('newsSaveFeedUrl').addEventListener('click',()=>{
-    const v=$('newsFeedUrl').value.trim();if(v&&!/^https?:\/\//i.test(v)){toast('请输入有效的 http/https JSON 地址');return}
-    data.newsConfig=data.newsConfig||{};data.newsConfig.feedUrl=v;save();toast(v?'资讯 JSON 地址已保存':'已清空外部 JSON 地址');
-  });
-  $('newsSaveGistId').addEventListener('click',()=>{
-    const v=$('newsGistId').value.trim();if(v&&!/^[0-9a-f]{20,}$/i.test(v)){toast('Gist ID 格式不正确');return}
-    data.newsConfig=data.newsConfig||{};data.newsConfig.gistId=v;save();refreshNewsScript();toast(v?'Gist ID 已保存':'已清空 Gist ID');
-  });
-  $('newsCopyScript').addEventListener('click',async()=>{
-    refreshNewsScript();try{await navigator.clipboard.writeText($('newsPushScript').value);toast('手机推送脚本已复制')}
-    catch(e){$('newsPushScript').select();const ok=document.execCommand('copy');toast(ok?'手机推送脚本已复制':'复制失败，请手动选择脚本')}
-  });
-  $('newsManualAdd').addEventListener('click',()=>{
-    const title=$('newsManualTitle').value.trim(),url=$('newsManualUrl').value.trim();
-    if(!title){toast('请先填写资讯标题');return}if(url&&!/^https?:\/\//i.test(url)){toast('资讯链接必须以 http:// 或 https:// 开头');return}
-    data.newsItems=data.newsItems||[];data.newsItems.unshift({id:'manual-'+uid(),title,url,summary:'',source:'手动添加',publishedAt:new Date().toISOString(),read:false,favorite:false,updatedAt:new Date().toISOString()});
-    $('newsManualTitle').value='';$('newsManualUrl').value='';save();renderNews();toast('资讯已添加');
-  });
-  document.querySelectorAll('[data-news-filter]').forEach(b=>b.addEventListener('click',()=>{activeNewsFilter=b.dataset.newsFilter;data.newsFilter=activeNewsFilter;save();renderNews()}));
+  document.querySelectorAll('[data-news-filter]').forEach(b=>b.addEventListener('click',()=>{
+    activeNewsFilter=b.dataset.newsFilter;data.newsFilter=activeNewsFilter;save();renderNews();
+  }));
   $('newsMarkAllRead').addEventListener('click',()=>{
-    (data.newsItems||[]).forEach(n=>{n.read=true;n.updatedAt=new Date().toISOString()});save();renderNews();toast('全部资讯已标为已读');
+    const now=new Date().toISOString();data.dailyDigestState=data.dailyDigestState||{};
+    dailyDigestItems.forEach(item=>{const old=digestState(item.date);data.dailyDigestState[item.date]={...old,read:true,updatedAt:now}});
+    save();renderNews();toast('所有早报已标为已读');
   });
   $('newsList').addEventListener('click',e=>{
-    const read=e.target.closest('[data-news-read]'),fav=e.target.closest('[data-news-fav]'),del=e.target.closest('[data-news-delete]'),open=e.target.closest('[data-news-open]'),openBtn=e.target.closest('[data-news-open-btn]');
-    const id=read?.dataset.newsRead||fav?.dataset.newsFav||del?.dataset.newsDelete||open?.dataset.newsOpen||openBtn?.dataset.newsOpenBtn;if(!id)return;
-    const item=(data.newsItems||[]).find(x=>x.id===id);if(!item)return;
-    if(read)item.read=!item.read;if(fav)item.favorite=!item.favorite;if(del)data.newsItems=data.newsItems.filter(x=>x.id!==id);
-    if(open||openBtn){item.read=true;if(item.url&&/^https?:\/\//i.test(item.url))window.open(item.url,'_blank','noopener')}
-    item.updatedAt=new Date().toISOString();save();renderNews();
+    const read=e.target.closest('[data-digest-read]'),fav=e.target.closest('[data-digest-fav]');
+    if(!read&&!fav)return;
+    const date=(read||fav).dataset.digestRead||(read||fav).dataset.digestFav;
+    const old=digestState(date);
+    data.dailyDigestState=data.dailyDigestState||{};
+    data.dailyDigestState[date]={...old,read:read?!old.read:old.read,favorite:fav?!old.favorite:old.favorite,updatedAt:new Date().toISOString()};
+    save();renderNews();
   });
 
   // Archive
@@ -780,7 +735,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function syncThemeLabel(){const dark=document.body.classList.contains('dark');$('themeIcon').textContent=dark?'☼':'☾';$('themeLabel').textContent=dark?'浅色模式':'深色模式';$('themeBtn').title=dark?'切换到浅色主题':'切换到深色主题'}
   $('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');data.theme=document.body.classList.contains('dark')?'dark':'light';data.settingsUpdatedAt=new Date().toISOString();save();syncThemeLabel()});
   // Initial date / theme
-  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();startGithubPolling();refreshNews({quiet:true});setInterval(()=>{if(document.visibilityState==='visible')refreshNews({quiet:true})},30*60*1000);const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
+  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();startGithubPolling();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
 })();
 </script>
 </body>
