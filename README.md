@@ -4,17 +4,25 @@ GitHub Pages: https://easonsun799.github.io/personal-workbench/
 
 ## Features
 
-- Status Kanban, dedicated 2×2 Eisenhower quadrant view, and list view.
-- Drag tasks between status columns and between P0/P1/P2/P3 quadrants.
-- Work / Personal / Growth workspaces, MIT marker, priority filters, WIP limit, Pomodoro, daily / weekly / annual reports.
+- Status Kanban, Eisenhower quadrant view, and list view.
+- Work / Personal / Growth workspaces, priority filters, MIT marker, WIP limit, Pomodoro, and daily / weekly / annual reviews.
 - JSON export/import for offline backup.
-- Screenshot-inspired news drawer: external JSON feed, GitHub Gist reader, manual items, read/unread and favorites.
-- Optional private GitHub repository sync for personal task data (no Supabase runtime dependency).
+- Daily AI Digest reader with latest issue, original Markdown formatting, read/unread and favorite state.
+- Optional private GitHub repository sync for tasks and settings.
 
-## GitHub-only private task sync
+## Daily AI Digest integration
+
+The news drawer reads only the latest digest produced by the existing private repository `easonsun799/daily-ai-digest`.
+
+- The original repository remains responsible for Gemini generation, Bark delivery, and historical `history/YYYY-MM-DD.txt` archive.
+- Only the latest issue is mirrored to `personal-workbench-data/daily-ai-digest/latest.json`.
+- Historical digest files remain only in the original `daily-ai-digest` repository; they are not duplicated in the workbench data repository.
+- No separate RSS aggregator, Google News feed, Gist feed, or manual news-entry system is used.
+
+## Private task sync
 
 1. Create a dedicated **Private** repository, e.g. `personal-workbench-data`.
-2. Create a Fine-grained Personal Access Token limited to that one repository.
+2. Create a Fine-grained Personal Access Token limited to that repository.
 3. Grant **Contents: Read and write**. Metadata read is used to check the repository.
 4. In the workbench open **GitHub Sync**, enter owner/repository/branch/path and the token.
 5. Repeat on each device. The token is saved in that device's browser local storage, not in this public website or JSON export.
@@ -22,15 +30,14 @@ GitHub Pages: https://easonsun799.github.io/personal-workbench/
 
 Keep the data repository private. Revoke the token if a device is lost or you suspect it was exposed.
 
-## News feed and mobile push
+## Automatic digest sync
 
-- The **External JSON URL** accepts an array, or an object containing `items`, `news`, or `articles`. The host must allow browser CORS requests.
-- The **Gist ID** reader looks for a file named `flowboard-news.json`.
-- The copied phone script is a JavaScript example for Scriptable / JSBox-style environments. Replace `YOUR_GITHUB_TOKEN` and replace the sample `newsItems` array with the output from your digest job.
-- A GitHub Gist is suitable for public news only. A Secret Gist is not private; anyone who obtains its URL can view it. Never store private tasks, passwords, or sensitive data in a Gist.
+The `daily-ai-digest` Actions workflow can copy the latest issue to the private workbench data repository. It uses a separate Fine-grained Personal Access Token stored as the `WORKBENCH_DATA_TOKEN` Actions secret in `daily-ai-digest`.
+
+That token should be limited to `personal-workbench-data` with **Contents: Read and write**. The source repository continues to keep the full history; the workbench repository stores only one latest digest JSON file.
 
 ## Data handling
 
-- The task data stays local until you configure the private-repository sync.
+- Personal tasks, reviews, focus sessions and settings are stored in the private data repository after sync is configured.
 - Export JSON before browser cleanup or device migration.
-- API tokens are stored separately in browser local storage and are not included in data exports.
+- Browser-side API tokens are stored in local storage and are not included in data exports.
