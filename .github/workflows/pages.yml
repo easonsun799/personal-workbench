@@ -33,7 +33,7 @@ jobs:
           scripts = re.findall(r"<script>(.*?)</script>", html, flags=re.S)
           if not scripts:
               raise SystemExit("No inline JavaScript block found")
-          Path("/tmp/personal-workbench.js").write_text("\\n".join(scripts), encoding="utf-8")
+          Path("/tmp/personal-workbench.js").write_text("\n".join(scripts), encoding="utf-8")
           print(f"Extracted {len(scripts)} JavaScript block(s)")
           PY
           node --check /tmp/personal-workbench.js
