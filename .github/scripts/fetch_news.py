@@ -61,7 +61,7 @@ FEEDS = [
         "category": "AI 行业",
         "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
     },
-}
+]
 
 
 class PlainText(HTMLParser):
