@@ -24,27 +24,32 @@ FEEDS = [
     {
         "name": "Google 新闻",
         "category": "跨境电商",
-        "url": "https://news.google.com/rss/search?q=%28%E8%B7%A8%E5%A2%83%E7%94%B5%E5%95%86+OR+TikTok+Shop+OR+Amazon+seller+OR+Temu+OR+AliExpress%29&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        "url": "https://news.google.com/rss/search?q=%E8%B7%A8%E5%A2%83%E7%94%B5%E5%95%86+when%3A14d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
     },
     {
-        "name": "Google 新闻",
-        "category": "国内电商",
-        "url": "https://news.google.com/rss/search?q=%28%E7%94%B5%E5%95%86%E8%BF%90%E8%90%A5+OR+%E6%B7%98%E5%AE%9D+OR+%E6%8B%BC%E5%A4%9A%E5%A4%9A+OR+%E6%8A%96%E9%9F%B3%E7%94%B5%E5%95%86+OR+1688%29&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+        "name": "亿邦动力",
+        "category": "电商行业",
+        "url": "https://news.google.com/rss/search?q=site%3Aebrun.com+when%3A14d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
     },
     {
         "name": "36氪",
         "category": "商业科技",
-        "url": "https://36kr.com/feed",
+        "url": "https://news.google.com/rss/search?q=site%3A36kr.com+when%3A14d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    },
+    {
+        "name": "Google 新闻",
+        "category": "国内电商",
+        "url": "https://news.google.com/rss/search?q=%28%E6%B7%98%E5%AE%9D+OR+%E4%BA%AC%E4%B8%9C+OR+%E6%8B%BC%E5%A4%9A%E5%A4%9A+OR+%E6%8A%96%E9%9F%B3%E7%94%B5%E5%95%86+OR+%E7%94%B5%E5%95%86%E5%95%86%E5%AE%B6%29+when%3A14d&hl=zh-CN&gl=CN&ceid=CN:zh-Hans",
+    },
+    {
+        "name": "Google 新闻",
+        "category": "AI 官方动态",
+        "url": "https://news.google.com/rss/search?q=site%3Ablog.google+AI+when%3A14d&hl=en-US&gl=US&ceid=US:en",
     },
     {
         "name": "OpenAI",
         "category": "AI 官方动态",
         "url": "https://openai.com/news/rss.xml",
-    },
-    {
-        "name": "Google DeepMind",
-        "category": "AI 官方动态",
-        "url": "https://deepmind.google/blog/rss.xml",
     },
     {
         "name": "TechCrunch",
@@ -56,7 +61,7 @@ FEEDS = [
         "category": "AI 行业",
         "url": "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml",
     },
-]
+}
 
 
 class PlainText(HTMLParser):
