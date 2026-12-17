@@ -254,14 +254,15 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
 <div class="news-backdrop" id="newsDrawerBackdrop">
   <aside class="news-drawer" role="dialog" aria-modal="true" aria-labelledby="newsDrawerTitle">
     <header class="news-drawer-head">
-      <div class="news-title-wrap"><strong id="newsDrawerTitle">▣ 资讯推送</strong><span class="local-pill">本地</span></div>
+      <div class="news-title-wrap"><strong id="newsDrawerTitle">▣ 资讯推送</strong><span class="local-pill">自动更新</span></div>
       <button class="icon-btn" id="newsRefreshBtn" title="刷新资讯">↻</button>
       <button class="soft-btn" id="newsSettingsToggle">接入设置</button>
       <button class="close" id="newsCloseBtn" aria-label="关闭">×</button>
     </header>
     <div class="news-drawer-content">
       <section class="news-settings" id="newsSettingsSection">
-        <div class="news-section-title">方式 A：外部资讯 JSON 地址（可选）</div>
+        <div class="news-section-title">内置资讯源：AI 官方动态、AI 行业新闻、商业科技、国内电商、跨境电商；每小时自动更新。</div>
+        <div class="news-section-title">方式 A：自定义外部资讯 JSON 地址（可选）</div>
         <div class="news-inline">
           <input id="newsFeedUrl" type="url" placeholder="https://example.com/news.json（需允许跨域 CORS）">
           <button class="btn primary-btn" id="newsSaveFeedUrl">保存</button>
@@ -291,7 +292,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
         </div>
         <button class="btn secondary" id="newsMarkAllRead">全部标为已读</button>
       </div>
-      <div class="news-source-status" id="newsSourceStatus">尚未加载资讯。请设置 JSON 地址或 Gist ID，也可以手动添加。</div>
+      <div class="news-source-status" id="newsSourceStatus">默认资讯源每小时自动更新；打开面板时也会立即刷新。</div>
       <div class="news-list" id="newsList"></div>
     </div>
   </aside>
@@ -331,7 +332,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   const $=id=>document.getElementById(id);
   const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const uid=()=>`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`;
-  const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsItems:[],newsConfig:{feedUrl:'',gistId:''},newsFilter:'all'});
+  const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsItems:[],newsConfig:{feedUrl:'',gistId:''},newsFilter:'all',newsLastFetchedAt:''});
   let data=load();let activeArea='all',activeFilter='all',activeView='board',activeQuadrant='all',searchTerm='';
 
   function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&Array.isArray(x.tasks)?{...defaultData(),...x}:defaultData()}catch(e){return defaultData()}}
@@ -342,7 +343,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function getGithubToken(){return localStorage.getItem(GITHUB_TOKEN_KEY)||''}
   function getGithubConfig(){return data.githubSync||{owner:'easonsun799',repo:'personal-workbench-data',branch:'main',path:'data/workbench.json'}}
   function ghHeaders(body=false){const h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};const token=getGithubToken();if(token)h.Authorization='Bearer '+token;if(body)h['Content-Type']='application/json';return h}
-  async function ghApi(path,options={}){const res=await fetch('https://api.github.com'+path,{...options,headers:{...ghHeaders(!!options.body),...(options.headers||{})}});const raw=await res.text();let obj={};try{obj=raw?JSON.parse(raw):{}}catch(e){obj={message:raw}}if(!res.ok){const err=new Error(obj.message||'GitHub API HTTP '+res.status);err.status=res.status;throw err}return obj}
+  async function ghApi(path,options={}){const method=String(options.method||'GET').toUpperCase();const res=await fetch('https://api.github.com'+path,{...options,cache:method==='GET'?'no-store':(options.cache||'no-store'),headers:{...ghHeaders(!!options.body),...(options.headers||{})}});const raw=await res.text();let obj={};try{obj=raw?JSON.parse(raw):{}}catch(e){obj={message:raw}}if(!res.ok){const err=new Error(obj.message||'GitHub API HTTP '+res.status);err.status=res.status;throw err}return obj}
   function b64EncodeUtf8(s){const b=new TextEncoder().encode(s);let out='';for(let i=0;i<b.length;i+=0x8000)out+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(out)}
   function b64DecodeUtf8(s){const b=atob(String(s||'').replace(/\s/g,''));return new TextDecoder().decode(Uint8Array.from(b,c=>c.charCodeAt(0)))}
   function githubFilePath(){return getGithubConfig().path.split('/').map(encodeURIComponent).join('/')}
@@ -367,11 +368,54 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   }
   async function writeGithubState(state,sha){const c=getGithubConfig(),path='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/'+githubFilePath();const body={message:'Sync personal workbench data',content:b64EncodeUtf8(JSON.stringify(state,null,2)),branch:c.branch};if(sha)body.sha=sha;return ghApi(path,{method:'PUT',body:JSON.stringify(body)})}
   function persistMerged(){localStorage.setItem(KEY,JSON.stringify(data));if(data.theme==='dark')document.body.classList.add('dark');else document.body.classList.remove('dark');syncThemeLabel();render()}
+  function stableStringify(value){
+    if(Array.isArray(value))return '['+value.map(stableStringify).join(',')+']';
+    if(value&&typeof value==='object')return '{'+Object.keys(value).sort().map(k=>JSON.stringify(k)+':'+stableStringify(value[k])).join(',')+'}';
+    return JSON.stringify(value);
+  }
+  const delay=ms=>new Promise(resolve=>setTimeout(resolve,ms));
   async function githubSyncNow(){
-    if(!getGithubToken())return false;if(githubSyncBusy){githubSyncAgain=true;return false}githubSyncBusy=true;
-    try{let complete=false;for(let attempt=0;attempt<3&&!complete;attempt++){const remote=await readGithubState(),merged=mergeWorkbench(data,remote.state),changed=!remote.state||JSON.stringify(merged)!==JSON.stringify(remote.state);data=merged;persistMerged();if(changed){try{await writeGithubState(data,remote.sha);complete=true}catch(e){if((e.status===409||e.status===422)&&attempt<2)continue;throw e}}else complete=true}updateGitHubStatus('success');const st=$('githubSyncStatus');if(st)st.textContent='✓ 已连接私有仓库，数据已同步。其他设备每 60 秒检查一次更新。';return true}
-    catch(e){updateGitHubStatus('error');const st=$('githubSyncStatus');if(st)st.textContent='同步失败：'+(e.message||'请检查仓库、分支和令牌权限。');toast('GitHub 同步失败：'+(e.message||'请检查配置'));return false}
-    finally{githubSyncBusy=false;if(githubSyncAgain){githubSyncAgain=false;githubSyncNow()}}
+    if(!getGithubToken())return false;
+    if(githubSyncBusy){githubSyncAgain=true;return false}
+    githubSyncBusy=true;
+    try{
+      let complete=false,lastConflict=null;
+      const maxAttempts=7;
+      for(let attempt=0;attempt<maxAttempts&&!complete;attempt++){
+        const remote=await readGithubState();
+        const merged=mergeWorkbench(data,remote.state);
+        const changed=!remote.state||stableStringify(merged)!==stableStringify(remote.state);
+        data=merged;
+        persistMerged();
+        if(!changed){complete=true;break}
+        try{
+          await writeGithubState(data,remote.sha);
+          complete=true;
+        }catch(e){
+          const conflict=e.status===409||e.status===422||/does not match|sha.*match|conflict|reference update failed/i.test(e.message||'');
+          if(conflict&&attempt<maxAttempts-1){
+            lastConflict=e;
+            await delay(Math.min(1800,180*Math.pow(2,attempt)));
+            continue;
+          }
+          throw e;
+        }
+      }
+      if(!complete&&lastConflict)throw lastConflict;
+      updateGitHubStatus('success');
+      const st=$('githubSyncStatus');
+      if(st)st.textContent='✓ 已连接私有仓库，数据已同步。已禁用读取缓存，并启用并发冲突重试。';
+      return true;
+    }catch(e){
+      updateGitHubStatus('error');
+      const st=$('githubSyncStatus');
+      if(st)st.textContent='同步失败：'+(e.message||'请检查仓库、分支和令牌权限。')+'。本机数据仍保留，请不要清除浏览器数据。';
+      toast('GitHub 同步失败：'+(e.message||'请检查配置'));
+      return false;
+    }finally{
+      githubSyncBusy=false;
+      if(githubSyncAgain){githubSyncAgain=false;githubSyncNow()}
+    }
   }
   function scheduleGitHubSync(){if(!getGithubToken())return;clearTimeout(githubSyncTimer);updateGitHubStatus('pending');githubSyncTimer=setTimeout(githubSyncNow,1300)}
   function updateGitHubStatus(state='idle'){const btn=$('githubSyncBtn'),label=$('.cloud-label'),ok=!!getGithubToken();if(btn)btn.textContent=state==='success'?'☁ GitHub 已同步':state==='pending'?'☁ 同步中…':state==='error'?'☁ 同步失败':'☁ GitHub 同步';if(label)label.textContent=ok?(state==='success'?'● GitHub 已同步':state==='pending'?'● 等待 GitHub 同步':'● GitHub 同步已配置'):'● 本地已保存'}
@@ -573,7 +617,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     const url=String(raw.url||raw.link||raw.href||'').trim();
     const id=String(raw.id||url||((title+'-'+(raw.publishedAt||raw.date||'')).slice(0,180)));
     const previous=(data.newsItems||[]).find(x=>x.id===id||((x.url||'')&&x.url===url));
-    return {id,title,summary:String(raw.summary||raw.description||raw.contentSnippet||raw.excerpt||'').slice(0,1200),url,source:String(raw.source||raw.feed||raw.author||source),publishedAt:String(raw.publishedAt||raw.published_at||raw.date||raw.created_at||''),read:previous?!!previous.read:!!raw.read,favorite:previous?!!previous.favorite:!!raw.favorite,updatedAt:previous?.updatedAt||raw.updatedAt||new Date().toISOString()};
+    return {id,title,summary:String(raw.summary||raw.description||raw.contentSnippet||raw.excerpt||'').slice(0,1200),url,source:String(raw.source||raw.feed||raw.author||source),category:String(raw.category||raw.type||'综合'),publishedAt:String(raw.publishedAt||raw.published_at||raw.date||raw.created_at||''),read:previous?!!previous.read:!!raw.read,favorite:previous?!!previous.favorite:!!raw.favorite,updatedAt:previous?.updatedAt||raw.updatedAt||new Date().toISOString()};
   }
   function extractNewsArray(payload){
     if(Array.isArray(payload))return payload;
@@ -587,8 +631,13 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function mergeNews(incoming,source){
     const map=new Map((data.newsItems||[]).map(x=>[x.id,x]));
     for(const raw of incoming){
-      const item=normaliseNews(raw,source),existing=map.get(item.id)||(data.newsItems||[]).find(x=>x.url&&x.url===item.url);
-      if(existing){item.read=!!existing.read;item.favorite=!!existing.favorite;if(existing.updatedAt)item.updatedAt=existing.updatedAt}
+      const item=normaliseNews(raw,source);
+      let existing=map.get(item.id);
+      if(!existing&&item.url)existing=Array.from(map.values()).find(x=>x.url&&x.url===item.url);
+      if(existing){
+        item.read=!!existing.read;item.favorite=!!existing.favorite;
+        if(existing.updatedAt)item.updatedAt=existing.updatedAt;
+      }
       map.set(item.id,item);
     }
     data.newsItems=Array.from(map.values()).sort((a,b)=>(b.publishedAt||b.updatedAt||'').localeCompare(a.publishedAt||a.updatedAt||''));
@@ -607,7 +656,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
       return `<article class="news-card ${n.read?'is-read':''}">
         <a class="news-card-title" ${safeUrl?`href="${escapeHtml(safeUrl)}" target="_blank" rel="noopener noreferrer" data-news-open="${escapeHtml(n.id)}"`:'href="#" data-news-open="${escapeHtml(n.id)}"'}>${escapeHtml(n.title)}</a>
         ${n.summary?`<div class="news-card-summary">${escapeHtml(n.summary)}</div>`:''}
-        <div class="news-card-meta"><span>${escapeHtml(n.source||'资讯')}</span>${time?`<span>· ${time}</span>`:''}<span>· ${n.read?'已读':'未读'}</span></div>
+        <div class="news-card-meta"><span>${escapeHtml(n.source||'资讯')}</span><span>· ${escapeHtml(n.category||'综合')}</span>${time?`<span>· ${time}</span>`:''}<span>· ${n.read?'已读':'未读'}</span></div>
         <div class="news-card-actions"><button data-news-read="${escapeHtml(n.id)}">${n.read?'标为未读':'标为已读'}</button><button data-news-fav="${escapeHtml(n.id)}">${n.favorite?'★ 已收藏':'☆ 收藏'}</button>${safeUrl?`<button data-news-open-btn="${escapeHtml(n.id)}">打开链接 ↗</button>`:''}<button data-news-delete="${escapeHtml(n.id)}">删除</button></div>
       </article>`;
     }).join(''):'<div class="empty">暂无匹配的资讯</div>';
@@ -648,14 +697,24 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   }
     function openNewsDrawer(){
     $('newsFeedUrl').value=data.newsConfig?.feedUrl||'';$('newsGistId').value=data.newsConfig?.gistId||'';
-    refreshNewsScript();renderNews();$('newsDrawerBackdrop').classList.add('show');
+    refreshNewsScript();renderNews();$('newsDrawerBackdrop').classList.add('show');refreshNews({quiet:true});
   }
-  async function refreshNews(){
+  async function refreshNews(options={}){
+    const quiet=!!options.quiet;
     const jobs=[],feedUrl=String(data.newsConfig?.feedUrl||'').trim(),gistId=String(data.newsConfig?.gistId||'').trim();
+    jobs.push((async()=>{
+      const url=new URL('news.json',location.href);url.searchParams.set('_',String(Date.now()));
+      const res=await fetch(url.toString(),{cache:'no-store',headers:{'Accept':'application/json'}});
+      if(!res.ok)throw new Error('内置资讯源请求失败：HTTP '+res.status+'，请检查自动更新任务是否运行');
+      const payload=await res.json(),items=extractNewsArray(payload);
+      if(!items.length)throw new Error('内置资讯源暂时没有可展示的新闻');
+      mergeNews(items,'工作台自动资讯');
+      return '内置资讯（'+items.length+' 条）';
+    })());
     if(feedUrl)jobs.push((async()=>{
       const res=await fetch(feedUrl,{cache:'no-store',headers:{'Accept':'application/json'}});
       if(!res.ok)throw new Error('外部 JSON 请求失败：HTTP '+res.status);
-      mergeNews(extractNewsArray(await res.json()),'外部 JSON');return '外部 JSON';
+      const payload=await res.json();mergeNews(extractNewsArray(payload),'外部 JSON');return '外部 JSON';
     })());
     if(gistId)jobs.push((async()=>{
       const res=await fetch('https://api.github.com/gists/'+encodeURIComponent(gistId),{cache:'no-store',headers:{'Accept':'application/vnd.github+json'}});
@@ -664,12 +723,15 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
       let payload;if(f.content)payload=JSON.parse(f.content);else if(f.raw_url){const raw=await fetch(f.raw_url,{cache:'no-store'});if(!raw.ok)throw new Error('读取 Gist 原始文件失败');payload=await raw.json()}else throw new Error('Gist 文件内容无法读取');
       mergeNews(extractNewsArray(payload),'GitHub Gist');return 'GitHub Gist';
     })());
-    if(!jobs.length){renderNews();$('newsSourceStatus').textContent='请先设置外部 JSON 地址或 Gist ID；也可以手动添加资讯。';return}
-    $('newsSourceStatus').textContent='正在刷新资讯…';
+    $('newsSourceStatus').textContent='正在刷新最近资讯…';
     const results=await Promise.allSettled(jobs),ok=[],errors=[];
     results.forEach(r=>{if(r.status==='fulfilled')ok.push(r.value);else errors.push(r.reason?.message||'读取失败')});
-    save();renderNews();$('newsSourceStatus').textContent=ok.length?'已更新：'+ok.join('、')+(errors.length?'；部分来源失败：'+errors.join('；'):''):'刷新失败：'+errors.join('；');
-    toast(ok.length?'资讯已刷新':'资讯刷新失败，请检查来源地址和跨域设置');
+    if(ok.length){data.newsLastFetchedAt=new Date().toISOString();save()}
+    renderNews();
+    const stamp=data.newsLastFetchedAt?new Date(data.newsLastFetchedAt).toLocaleString():'尚未成功更新';
+    $('newsSourceStatus').textContent=ok.length?'已更新：'+ok.join('、')+'；本机刷新时间：'+stamp+(errors.length?'；部分来源失败：'+errors.join('；'):''):'刷新失败：'+errors.join('；')+'。已有旧资讯不会被删除。';
+    if(!quiet)toast(ok.length?'资讯已刷新':'资讯刷新失败，请稍后重试');
+    return ok.length>0;
   }
   $('infoBtn').addEventListener('click',openNewsDrawer);
   $('newsCloseBtn').addEventListener('click',()=>$('newsDrawerBackdrop').classList.remove('show'));
@@ -718,7 +780,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function syncThemeLabel(){const dark=document.body.classList.contains('dark');$('themeIcon').textContent=dark?'☼':'☾';$('themeLabel').textContent=dark?'浅色模式':'深色模式';$('themeBtn').title=dark?'切换到浅色主题':'切换到深色主题'}
   $('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');data.theme=document.body.classList.contains('dark')?'dark':'light';data.settingsUpdatedAt=new Date().toISOString();save();syncThemeLabel()});
   // Initial date / theme
-  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();startGithubPolling();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
+  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();startGithubPolling();refreshNews({quiet:true});setInterval(()=>{if(document.visibilityState==='visible')refreshNews({quiet:true})},30*60*1000);const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
 })();
 </script>
 </body>
