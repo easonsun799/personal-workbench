@@ -331,10 +331,19 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   const $=id=>document.getElementById(id);
   const today=()=>{const d=new Date();return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
   const uid=()=>`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`;
-  const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsItems:[],newsConfig:{feedUrl:'',gistId:''},newsFilter:'all',newsLastFetchedAt:'',dailyDigestState:{}});
+  const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsFilter:'all',dailyDigestState:{}});
   let data=load();let activeArea='all',activeFilter='all',activeView='board',activeQuadrant='all',searchTerm='';
 
-  function load(){try{const x=JSON.parse(localStorage.getItem(KEY)||'null');return x&&Array.isArray(x.tasks)?{...defaultData(),...x}:defaultData()}catch(e){return defaultData()}}
+  function load(){
+    try{
+      const x=JSON.parse(localStorage.getItem(KEY)||'null');
+      if(!x||!Array.isArray(x.tasks))return defaultData();
+      const loaded={...defaultData(),...x};
+      // Remove the superseded generic RSS cache; retain tasks, reports, sessions and digest read/favorite state.
+      delete loaded.newsItems;delete loaded.newsConfig;delete loaded.newsLastFetchedAt;
+      return loaded;
+    }catch(e){return defaultData()}
+  }
   function save(){try{data.updatedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(data));const label=document.querySelector('.cloud-label');if(label)label.textContent='● 本地已保存';scheduleGitHubSync()}catch(e){toast('浏览器存储空间不足，请导出备份')}}
 
   const GITHUB_TOKEN_KEY='personal_workbench_github_pat_v1';
@@ -356,20 +365,21 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function mergeWorkbench(local,remote){
     if(!remote)return {...defaultData(),...local};
     const merged={...defaultData(),...remote,...local};
-    merged.tasks=mergeByKey(local.tasks,remote.tasks,x=>x.id);merged.reports=mergeByKey(local.reports,remote.reports,x=>x.periodKey||x.date||x.id);merged.sessions=mergeByKey(local.sessions,remote.sessions,x=>x.id||x.at);merged.newsItems=mergeByKey(local.newsItems,remote.newsItems,x=>x.id||x.url);
+    merged.tasks=mergeByKey(local.tasks,remote.tasks,x=>x.id);merged.reports=mergeByKey(local.reports,remote.reports,x=>x.periodKey||x.date||x.id);merged.sessions=mergeByKey(local.sessions,remote.sessions,x=>x.id||x.at);
     merged._deletedRecords=mergeByKey(local._deletedRecords,remote._deletedRecords,x=>x.entity_type+'::'+x.entity_id);
     for(const tomb of merged._deletedRecords||[])if(tomb.entity_type==='task'){const time=new Date(tomb.updated_at||0).getTime();merged.tasks=merged.tasks.filter(t=>String(t.id)!==String(tomb.entity_id)||recordStamp(t)>time)}
     if(new Date(remote.settingsUpdatedAt||0).getTime()>new Date(local.settingsUpdatedAt||0).getTime()){merged.theme=remote.theme||'light';merged.wipLimit=remote.wipLimit||3;merged.settingsUpdatedAt=remote.settingsUpdatedAt}
     const ld=local.reviewDrafts||{},rd=remote.reviewDrafts||{},lt=local.reviewDraftsUpdatedAt||{},rt=remote.reviewDraftsUpdatedAt||{};
     merged.reviewDrafts={...rd,...ld};merged.reviewDraftsUpdatedAt={...rt,...lt};
     for(const [k,v] of Object.entries(rd))if(new Date(rt[k]||0).getTime()>new Date(lt[k]||0).getTime()){merged.reviewDrafts[k]=v;merged.reviewDraftsUpdatedAt[k]=rt[k]}
-    merged.newsConfig={...(remote.newsConfig||{}),...(local.newsConfig||{})};merged.newsFilter=local.newsFilter||remote.newsFilter||'all';
+    merged.newsFilter=local.newsFilter||remote.newsFilter||'all';
     const localDigestState=local.dailyDigestState||{},remoteDigestState=remote.dailyDigestState||{};
     merged.dailyDigestState={...remoteDigestState,...localDigestState};
     for(const [date,state] of Object.entries(remoteDigestState)){
       const localState=localDigestState[date];
       if(!localState||new Date(state.updatedAt||0).getTime()>new Date(localState.updatedAt||0).getTime())merged.dailyDigestState[date]=state;
     }
+    delete merged.newsItems;delete merged.newsConfig;delete merged.newsLastFetchedAt;
     return merged;
   }
   async function writeGithubState(state,sha){const c=getGithubConfig(),path='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/'+githubFilePath();const body={message:'Sync personal workbench data',content:b64EncodeUtf8(JSON.stringify(state,null,2)),branch:c.branch};if(sha)body.sha=sha;return ghApi(path,{method:'PUT',body:JSON.stringify(body)})}
