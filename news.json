@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-17T05:03:52Z",
+  "updatedAt": "2026-12-17T05:04:09Z",
   "windowDays": 14,
   "successfulFeeds": 5,
   "items": [
@@ -895,6 +895,17 @@
       "favorite": false
     },
     {
+      "id": "b59fbfbb2be97b42566a",
+      "title": "拼多多创始人黄峥关联主体拟减持股份市值折合5.81亿元- 产业链 - 亿豹网",
+      "summary": "拼多多创始人黄峥关联主体拟减持股份市值折合5.81亿元- 产业链 亿豹网",
+      "url": "https://news.google.com/rss/articles/CBMiWEFVX3lxTE9IZ3dhbUNZXzVMUF9nTDJlQ3BYRVAwTVRuem5Hbi01aDZkNm1BZ2JuTGhTNC1zX056SWRUUFg4WlhnWTdRNEZHdFRzWkVwcmZ2LU43X2VIUGI?oc=5",
+      "source": "亿豹网",
+      "category": "国内电商",
+      "publishedAt": "2026-12-14T02:27:00Z",
+      "read": false,
+      "favorite": false
+    },
+    {
       "id": "6308fbd04a0fbb2c8fd8",
       "title": "淘宝直播的主播注意了未经平台允许将不得通过直播推广特殊配方奶粉产品- 零售 - 亿邦动力",
       "summary": "淘宝直播的主播注意了未经平台允许将不得通过直播推广特殊配方奶粉产品- 零售 亿邦动力",
@@ -1089,17 +1100,6 @@
       "source": "OpenAI",
       "category": "AI 官方动态",
       "publishedAt": "2026-12-11T19:00:00Z",
-      "read": false,
-      "favorite": false
-    },
-    {
-      "id": "00dd6d5de1a316b6bd66",
-      "title": "拼多多成回款最快平台，电商进入“拼商家服务”的新阶段 - 东方财富网",
-      "summary": "拼多多成回款最快平台，电商进入“拼商家服务”的新阶段 东方财富网",
-      "url": "https://news.google.com/rss/articles/CBMiZkFVX3lxTFA4WUVic1RiZGJ3MV9JX0YxV1ZXTERfSU1UWFh1NVRIRTktenp0cklUZ1AyWXRGR2dxYkpNLTF5d1lYNlhEUGxjS1NmWDlBMnVqc1IyUVhjZmNxNU5mNkFlTmRjWnI4Zw?oc=5",
-      "source": "东方财富网",
-      "category": "国内电商",
-      "publishedAt": "2026-12-11T07:41:04Z",
       "read": false,
       "favorite": false
     }
