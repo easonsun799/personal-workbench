@@ -20,7 +20,7 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: \${{ steps.deployment.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
@@ -36,6 +36,7 @@ jobs:
           git add news.json
           if ! git diff --cached --quiet; then
             git commit -m "chore: refresh workbench news"
+            git pull --rebase origin main
             git push origin HEAD:main
           else
             echo "News snapshot unchanged."
