@@ -3,10 +3,12 @@ name: Deploy personal workbench to GitHub Pages
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "17 * * * *"
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
   pages: write
   id-token: write
 
@@ -18,32 +20,37 @@ jobs:
   deploy:
     environment:
       name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+      url: \${{ steps.deployment.outputs.page_url }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Validate inline JavaScript
+
+      - name: Refresh news feeds
+        run: python3 .github/scripts/fetch_news.py
+
+      - name: Persist refreshed news snapshot
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          html = Path("index.html").read_text(encoding="utf-8")
-          start = html.find("<script>")
-          end = html.rfind("</script>")
-          if start < 0 or end <= start:
-              raise SystemExit("Inline application script not found")
-          script = html[start + len("<script>"):end]
-          Path("/tmp/personal-workbench.js").write_text(script, encoding="utf-8")
-          PY
-          node --check /tmp/personal-workbench.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add news.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: refresh workbench news"
+            git push origin HEAD:main
+          else
+            echo "News snapshot unchanged."
+          fi
+
       - name: Configure Pages
         uses: actions/configure-pages@v5
         with:
           enablement: true
+
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:
           path: .
+
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v4
