@@ -681,17 +681,15 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     const c=getGithubConfig();
     $('newsSourceStatus').textContent='正在读取你自己的 Daily AI Digest 早报…';
     try{
-      const path='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/daily-ai-digest/index.json?ref='+encodeURIComponent(c.branch||'main');
+      const path='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/daily-ai-digest/latest.json?ref='+encodeURIComponent(c.branch||'main');
       const file=await ghApi(path);
-      if(!file.content)throw new Error('早报索引文件为空或没有读取权限');
+      if(!file.content)throw new Error('最新早报文件为空或没有读取权限');
       const payload=JSON.parse(b64DecodeUtf8(file.content));
-      if(payload.source!=='easonsun799/daily-ai-digest'||!Array.isArray(payload.items))throw new Error('早报数据格式不正确');
-      dailyDigestItems=payload.items.filter(x=>x&&x.date&&x.markdown).sort((a,b)=>b.date.localeCompare(a.date));
-      if(!dailyDigestItems.length)throw new Error('早报索引中没有历史内容');
+      if(payload.source!=='easonsun799/daily-ai-digest'||!payload.date||!payload.markdown)throw new Error('最新早报数据格式不正确');
+      dailyDigestItems=[{id:payload.date,date:payload.date,title:payload.title||('今日资讯 '+payload.date),markdown:payload.markdown,sourceUrl:payload.sourceUrl||''}];
       renderNews();
-      const latest=dailyDigestItems[0].date;
       const updated=payload.updatedAt?new Date(payload.updatedAt).toLocaleString():'未知';
-      $('newsSourceStatus').textContent='已连接原始早报仓库 · 共 '+dailyDigestItems.length+' 期 · 最新：'+latest+' · 数据同步：'+updated;
+      $('newsSourceStatus').textContent='已连接原始早报仓库 · 仅保留最新一期：'+payload.date+' · 同步时间：'+updated;
       if(!quiet)toast('Daily AI Digest 已刷新');
       return true;
     }catch(e){
