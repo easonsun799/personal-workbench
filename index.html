@@ -257,6 +257,24 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   #listView{display:block}
   #listView table{min-width:700px}
 }
+
+/* Daily wisdom card */
+.wisdom-card{margin:0 0 18px;padding:18px 20px;border:1px solid rgba(148,163,184,.24);border-radius:18px;background:linear-gradient(135deg,rgba(255,255,255,.82),rgba(241,245,249,.72));box-shadow:0 5px 18px rgba(30,50,80,.045)}
+.wisdom-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.wisdom-kicker{font-size:11px;letter-spacing:.12em;color:var(--muted);font-weight:700}
+.wisdom-theme{font-size:11px;color:#8a7048;background:rgba(184,146,83,.12);padding:5px 9px;border-radius:999px}
+.wisdom-quote{font-family:"Noto Serif SC","Songti SC",serif;font-size:clamp(19px,2.2vw,25px);line-height:1.65;font-weight:650;letter-spacing:.025em;color:var(--text);margin:0 0 6px}
+.wisdom-source{font-size:12px;color:var(--muted)}
+.wisdom-summary{font-size:13px;line-height:1.8;color:var(--text);margin:12px 0 0}
+.wisdom-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:12px}
+.wisdom-btn{border:1px solid var(--line);background:rgba(255,255,255,.55);color:var(--muted);border-radius:9px;padding:6px 10px;font-size:11px;cursor:pointer}
+.wisdom-detail{display:none;margin-top:14px;padding-top:13px;border-top:1px solid var(--line);font-size:12px;line-height:1.85;color:var(--text)}
+.wisdom-card.expanded .wisdom-detail{display:block}
+.wisdom-detail h4{font-size:12px;margin:10px 0 3px;color:var(--text)}
+.wisdom-detail p{margin:0 0 8px;color:var(--muted)}
+body.dark .wisdom-card{background:linear-gradient(135deg,rgba(31,41,59,.92),rgba(24,35,55,.88));border-color:#35445a}
+body.dark .wisdom-btn{background:#26364d;border-color:#40516b;color:#c4d0e2}
+
 </style>
 </head>
 <body>
@@ -289,6 +307,14 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     <div class="toolbar-right"><span class="cloud-label">● 本地自动保存</span><label class="wip-control">WIP 上限 <input id="wipLimit" type="number" min="1" max="9" value="3"></label></div>
   </section>
     <main>
+    <section class="wisdom-card" id="dailyWisdom" aria-label="每日修身古人智慧">
+      <div class="wisdom-top"><span class="wisdom-kicker">每日修身 · 古人智慧</span><span class="wisdom-theme" id="wisdomTheme">今日思考</span></div>
+      <p class="wisdom-quote" id="wisdomQuote"></p>
+      <div class="wisdom-source" id="wisdomSource"></div>
+      <p class="wisdom-summary" id="wisdomSummary"></p>
+      <div class="wisdom-detail" id="wisdomDetail"></div>
+      <div class="wisdom-actions"><button class="wisdom-btn" id="wisdomToggle" type="button">展开深度解析 ↓</button><button class="wisdom-btn" id="wisdomNext" type="button">换一句</button></div>
+    </section>
     <section class="board" id="board">
       <div class="column" data-status="inbox"><div class="column-head"><span class="col-dot"></span><span class="column-title">待办箱</span><span class="count" id="count-inbox">0</span><div class="col-actions"><button class="mini-btn" title="快速添加" data-add="inbox">＋</button></div></div><button class="quick-add" data-add="inbox">＋ 收集临时想法和待办事项</button><div class="task-list" id="list-inbox"></div></div>
       <div class="column" data-status="today"><div class="column-head"><span class="col-dot"></span><span class="column-title">今日聚焦</span><span class="count" id="count-today">0</span><div class="col-actions"><button class="mini-btn" title="添加今日任务" data-add="today">＋</button></div></div><button class="quick-add" data-add="today">＋ 添加今天要推进的事</button><div class="task-list" id="list-today"></div></div>
@@ -420,6 +446,48 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   const uid=()=>`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`;
   const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsFilter:'all',dailyDigestState:{}});
   let data=load();let activeArea='all',activeFilter='all',activeView='board',activeQuadrant='all',searchTerm='';
+  renderDailyWisdom();
+
+  const wisdomEntries=[
+    {quote:'知人者智，自知者明。',source:'《道德经》第三十三章',school:'道',theme:'自我认知',summary:'了解别人是一种智慧，真正认识自己的能力、局限与欲望，才是更深的清醒。',idea:'老子把“知人”和“自知”区分开来。向外观察需要判断力，向内看见自己的偏见、动机和边界，则需要更诚实的自省。',caseText:'工作中，项目不顺时，先不急着归咎同事或环境。检查目标是否清楚、判断是否有证据、自己是否按计划执行。',practice:'今天遇到不顺时，先写下：哪些是事实，哪些是我的解释？我能改变的一个因素是什么？',caution:'自知不是自我否定，也不是把所有责任都揽到自己身上，而是准确地区分自己的责任与外部条件。'},
+    {quote:'学而不思则罔，思而不学则殆。',source:'《论语·为政》',school:'儒',theme:'学习与思考',summary:'只学习而不思考，容易迷失；只凭空思考而不学习，也容易陷入危险。',idea:'孔子强调输入与加工必须结合。知识不能只堆积，也不能脱离事实空想；学习要经过理解、检验和应用。',caseText:'看完一篇运营方法论，不要只收藏。试着解释它解决什么问题、适用条件是什么，再用一个小实验验证。',practice:'今天学到一个观点后，用自己的话写出“它是什么、为什么成立、何时不适用”。',caution:'思考不等于反复纠结。好的思考最终应帮助你形成更清楚的判断或行动。'},
+    {quote:'不患人之不己知，患不知人也。',source:'《论语·学而》',school:'儒',theme:'处世与识人',summary:'不必总担心别人不了解自己，更应该反思自己是否真正了解别人。',idea:'这句话把注意力从外界评价转向理解他人。沟通不是只表达自己，还要理解对方的处境、目标和顾虑。',caseText:'团队协作出现分歧时，先确认对方真正担心的是什么，而不是急着证明自己的方案更好。',practice:'今天进行一次沟通前，先写下对方最在意的三个因素，再组织自己的表达。',caution:'理解别人不等于一味迎合。理解是为了更准确地沟通和判断，不是放弃原则。'},
+    {quote:'君子求诸己，小人求诸人。',source:'《论语·卫灵公》',school:'儒',theme:'责任与担当',summary:'遇到问题，先检查自己能承担、能改善的部分，而不是第一时间把原因推给别人。',idea:'“求诸己”强调主动承担可控部分。它不是否认外部因素，而是避免把行动权交给环境和他人。',caseText:'计划没有完成，与其只说事情太多，不如复盘目标是否拆解、时间是否预留、执行中断后是否及时恢复。',practice:'选一件拖延中的事，找出自己今天可以完成的最小一步。',caution:'不要把这句话理解成所有问题都是自己的错。责任边界仍然需要客观分析。'},
+    {quote:'知止而后有定，定而后能静，静而后能安。',source:'《大学》',school:'儒',theme:'心境与定力',summary:'知道什么值得追求、什么应该停止，内心才容易安定，行动也才有方向。',idea:'“知止”不是消极退缩，而是明确目标与边界。知道什么最重要，才能减少被琐事和欲望牵着走。',caseText:'一天被消息、短视频和临时任务切碎时，重新确认今天最重要的一件事，并为它留出完整时间。',practice:'今天只选一件最重要的推进事项，完成它之前减少无关切换。',caution:'目标也需要根据证据调整。坚持方向不等于拒绝修正错误。'},
+    {quote:'天行健，君子以自强不息。',source:'《周易·乾卦·象传》',school:'儒',theme:'坚持与行动',summary:'借天地运行不息的意象，强调人应持续自我精进。',idea:'自强不息不是持续透支，而是建立能够长期运行的成长节奏：设定方向、持续行动、及时修正。',caseText:'学习一项新技能，与其偶尔投入很长时间，不如每天进行可持续的练习，并定期检验成果。',practice:'为一个长期目标安排今天可以完成、且不依赖情绪的具体行动。',caution:'持续努力需要休息和恢复。把过度消耗误认为自律，反而难以长久。'},
+    {quote:'上善若水。水善利万物而不争。',source:'《道德经》第八章',school:'道',theme:'谦逊与处世',summary:'水滋养万物而不争功，提醒人以柔韧、谦下的方式与世界相处。',idea:'老子借水说明一种处世智慧：不必处处争先、争胜；能适应环境、持续创造价值，也是一种力量。',caseText:'团队合作中，不必每次都争论谁的功劳最大。把目标推进、让信息流动、让协作顺畅，往往更重要。',practice:'今天在一件小事上，尝试先解决问题，而不是先争取被认可。',caution:'不争不是没有原则。面对伤害、欺骗或不合理要求，仍然需要清晰边界。'},
+    {quote:'千里之行，始于足下。',source:'《道德经》第六十四章',school:'道',theme:'执行与积累',summary:'再长的路，也要从眼前的一步开始。',idea:'宏大目标容易让人停留在想象中。把目标拆成可执行的下一步，才能让愿望进入现实。',caseText:'想改善体能、提升管理能力或完成一个项目时，先确定今天能做的最小行动，而不是等待完美计划。',practice:'把一件大任务拆成一个15分钟内可以开始的动作，现在就启动。',caution:'小步行动需要方向和反馈。只忙于琐碎步骤，也可能偏离真正目标。'},
+    {quote:'祸兮福之所倚，福兮祸之所伏。',source:'《道德经》第五十八章',school:'道',theme:'得失与变化',summary:'祸福可能相互依存、转化，眼前的顺逆未必就是最终结果。',idea:'这句话提醒人对短期结果保持审慎。顺利时要看到潜在风险，受挫时也要寻找可学习和调整的空间。',caseText:'一次推广数据很好，不代表策略长期有效；一次项目失败，也不代表能力不足。要继续看样本、条件和趋势。',practice:'面对一件好事或坏事，分别写下它可能带来的机会与风险。',caution:'这不是说坏事一定会变好，而是提醒我们不要过早给事件下最终结论。'},
+    {quote:'应无所住，而生其心。',source:'《金刚经》',school:'释',theme:'放下执著',summary:'心不被某个念头、得失或外在评价牢牢束缚，仍然可以清醒地行动。',idea:'这里的“无所住”不是没有目标，而是不把心固定在执著上。认真做事，同时不让一次成败定义全部的自己。',caseText:'工作结果不理想时，可以复盘、承担责任并继续改进，但不必反复陷在“我怎么这么差”的自我评价里。',practice:'今天完成一件事后，记录结果和经验，然后把注意力转向下一步，而不是反复回放情绪。',caution:'放下执著不等于放弃责任。该解决的问题仍要解决，该承担的后果仍要承担。'},
+    {quote:'诸恶莫作，众善奉行，自净其意，是诸佛教。',source:'《法句经·述千品》（七佛通戒偈）',school:'释',theme:'自省与善行',summary:'不做恶事，努力行善，并持续净化自己的心念，是佛教修行的重要纲领。',idea:'这句话从行为与内心两端提出要求：不仅避免伤害，也主动培养善行；不仅管理外在行为，也观察自己的动机。',caseText:'面对冲突时，不只问“我有没有赢”，也问自己的表达是否造成不必要的伤害，是否仍然公正。',practice:'今天做一件具体的小善事，并留意自己是否带着炫耀、交换或求回报的期待。',caution:'善意也需要智慧和边界。帮助别人不意味着纵容伤害或忽略事实。'},
+    {quote:'一切有为法，如梦幻泡影，如露亦如电，应作如是观。',source:'《金刚经》',school:'释',theme:'无常与得失',summary:'一切因缘和合而成的事物都在变化，不宜把暂时的状态当成永恒。',idea:'佛教以无常提醒人减少对外在结果的绝对执取。珍惜当下、认真行动，同时理解结果会变化。',caseText:'职位、收入、流量、评价都会波动。可以努力经营，但不把短期数据当作自我价值的全部。',practice:'今天遇到变化时，区分哪些需要努力改善，哪些需要接受其暂时性与不确定性。',caution:'无常不是虚无主义。正因为事物会变化，当下的选择和善行才有意义。'},
+    {quote:'不积跬步，无以至千里；不积小流，无以成江海。',source:'《荀子·劝学》',school:'儒',theme:'长期积累',summary:'大的成就来自细小而持续的积累，不会凭空出现。',idea:'荀子强调积累的机制。能力、信誉和成果都需要重复练习与时间沉淀。',caseText:'运营能力不是看几篇文章就能形成，而是在选品、投放、复盘和迭代中不断积累判断。',practice:'选择一项长期能力，今天留下一个可验证的练习成果。',caution:'积累也要定期校准方向，避免低质量重复。'},
+    {quote:'以道佐人主者，不以兵强天下。',source:'《道德经》第三十章',school:'道',theme:'克制与权力',summary:'真正的治理不应把强制和扩张当成万能手段。',idea:'老子提醒掌握力量的人保持克制。能力越强，越需要考虑行动的边界、代价和后果。',caseText:'管理团队时，短期施压可能换来服从，但清晰规则、合理授权和长期信任，通常更能支撑组织。',practice:'今天做一个管理或协作决定前，先考虑它对长期关系和系统的影响。',caution:'克制不等于放任。必要的规则、反馈和纠偏仍然不可缺少。'},
+    {quote:'千里之堤，溃于蚁穴。',source:'《韩非子·喻老》',school:'法',theme:'风险与细节',summary:'重大问题往往从微小漏洞开始，不能忽视早期信号。',idea:'韩非借小缺口说明风险会累积。制度和管理不能只看显眼的大问题，也要识别反复出现的小异常。',caseText:'店铺转化率持续小幅下降、库存数据长期不准、团队交接总有遗漏，都可能是系统性问题的早期信号。',practice:'找出工作中一个反复出现的小问题，追查它背后的流程原因。',caution:'不要把每个小波动都当成危机。需要结合频率、影响和证据判断风险。'},
+    {quote:'道不同，不相为谋。',source:'《论语·卫灵公》',school:'儒',theme:'原则与边界',summary:'价值方向和基本原则差异过大时，不必强求所有人都走同一条路。',idea:'这句话谈的是志向与原则上的差异。合作需要共同目标和基本共识，并非所有分歧都能靠说服解决。',caseText:'合作前先确认目标、责任、利益分配和底线，比合作开始后不断处理根本分歧更有效。',practice:'梳理一段重要合作关系：共同目标是什么？哪些原则不能含糊？',caution:'不要用它回避正常的意见分歧。观点不同不必然意味着道不同。'}
+  ];
+  let wisdomIndex=0;
+  function renderDailyWisdom(){
+    const d=new Date(),start=new Date(d.getFullYear(),0,0),day=Math.floor((d-start)/86400000);
+    wisdomIndex=day%wisdomEntries.length;
+    showWisdomEntry();
+  }
+  function showWisdomEntry(){
+    const w=wisdomEntries[wisdomIndex];
+    $('wisdomQuote').textContent='“'+w.quote+'”';
+    $('wisdomSource').textContent='—— '+w.source+' · '+w.school+'家';
+    $('wisdomTheme').textContent=w.theme;
+    $('wisdomSummary').textContent=w.summary;
+    $('wisdomDetail').innerHTML='<h4>思想解析</h4><p>'+escapeHtml(w.idea)+'</p><h4>现实案例</h4><p>'+escapeHtml(w.caseText)+'</p><h4>今日实践</h4><p>'+escapeHtml(w.practice)+'</p><h4>理解边界</h4><p>'+escapeHtml(w.caution)+'</p>';
+    $('dailyWisdom').classList.remove('expanded');
+    $('wisdomToggle').textContent='展开深度解析 ↓';
+  }
+  $('wisdomToggle').addEventListener('click',()=>{
+    const card=$('dailyWisdom');card.classList.toggle('expanded');
+    $('wisdomToggle').textContent=card.classList.contains('expanded')?'收起解析 ↑':'展开深度解析 ↓';
+  });
+  $('wisdomNext').addEventListener('click',()=>{wisdomIndex=(wisdomIndex+1)%wisdomEntries.length;showWisdomEntry()});
+
 
   function load(){
     try{
