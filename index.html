@@ -239,6 +239,12 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   .quadrant-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
+
+/* Mobile task board: four status lanes stacked vertically */
+@media(max-width:650px){
+  #board{display:flex!important;flex-direction:column;align-items:stretch;gap:10px}
+  #board .column{width:100%;min-width:0;max-width:none}
+}
 </style>
 </head>
 <body>
@@ -601,7 +607,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
       $('count-'+st).textContent=st==='doing'?`${arr.length}/${data.wipLimit}`:arr.length;
       const list=$('list-'+st);list.innerHTML=arr.length?arr.map(cardHtml).join(''):`<div class="empty"><div class="empty-icon">${({inbox:'＋',today:'◎',doing:'◷',done:'✓'})[st]}</div>${({inbox:'收集临时想法和待办事项',today:'从待办中选出今天要推进的事',doing:'一次专注推进少数任务',done:'完成后会出现在这里'})[st]}</div>`;
     }
-    $('board').style.display=activeView==='board'?'grid':'none';$('listView').style.display=activeView==='list'?'block':'none';$('quadrantBoard').style.display=activeView==='quadrant'?'grid':'none';
+    $('board').style.display=activeView==='board'?'':'none';$('listView').style.display=activeView==='list'?'block':'none';$('quadrantBoard').style.display=activeView==='quadrant'?'grid':'none';
     for(const q of ['q1','q2','q3','q4']){const list=$('qBoardList-'+q),items=baseTs.filter(t=>quadrantOf(t)===q).sort((a,b)=>{if(a.mit!==b.mit)return a.mit?-1:1;return (a.due||'9999').localeCompare(b.due||'9999')});$('qBoardCount-'+q).textContent=items.length;list.innerHTML=items.length?items.map(cardHtml).join(''):'<div class="quadrant-drop-hint">拖拽卡片到此象限以调整优先级</div>'}
     document.querySelectorAll('[data-view]').forEach(b=>b.classList.toggle('active',b.dataset.view===activeView));
     $('tableBody').innerHTML=ts.map(t=>{const q=quadrantOf(t);return `<tr><td class="row-title">${t.mit?'★ ':''}${escapeHtml(t.title)}</td><td><button class="quadrant-chip ${q}" data-quadrant="${q}" title="点击筛选此象限">${quadrantText(t)}</button></td><td>${areaName[t.area]}</td><td>${statusName[t.status]}</td><td>${priorityName[t.priority]}</td><td>${t.due?dateText(t.due):'—'}</td><td><button data-edit="${t.id}">编辑</button></td></tr>`}).join('');
