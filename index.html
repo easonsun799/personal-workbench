@@ -361,12 +361,33 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     catch(e){if(e.status===404)return {sha:null,state:null};throw e}
   }
   function recordStamp(x){const d=new Date(x?.updatedAt||x?.updated_at||x?.completedAt||x?.createdAt||x?.at||x?.date||0);return Number.isNaN(d.getTime())?0:d.getTime()}
-  function mergeByKey(local,remote,keyFn){const map=new Map();for(const x of remote||[]){const k=String(keyFn(x)||'');if(k)map.set(k,x)}for(const x of local||[]){const k=String(keyFn(x)||'');if(!k)continue;const old=map.get(k);if(!old||recordStamp(x)>=recordStamp(old))map.set(k,x)}return Array.from(map.values())}
+  function mergeByKey(local,remote,keyFn,entityType='record'){
+    const map=new Map(),conflicts=new Map();
+    for(const x of remote||[]){const k=String(keyFn(x)||'');if(k)map.set(k,x)}
+    for(const x of local||[]){
+      const k=String(keyFn(x)||'');if(!k)continue;
+      const old=map.get(k);
+      if(!old){map.set(k,x);continue}
+      if(stableStringify(x)!==stableStringify(old)){
+        const localStamp=recordStamp(x),remoteStamp=recordStamp(old);
+        const kept=localStamp>=remoteStamp?x:old,alternative=localStamp>=remoteStamp?old:x;
+        const signature=entityType+'::'+k+'::'+String(recordStamp(alternative))+'::'+stableStringify(alternative);
+        conflicts.set(signature,{id:signature,entity_type:entityType,entity_id:k,detected_at:new Date().toISOString(),kept_updated_at:kept.updatedAt||kept.updated_at||'',alternative_updated_at:alternative.updatedAt||alternative.updated_at||'',alternative});
+        map.set(k,kept);
+      }
+    }
+    return {records:Array.from(map.values()),conflicts:Array.from(conflicts.values())};
+  }
   function mergeWorkbench(local,remote){
     if(!remote)return {...defaultData(),...local};
     const merged={...defaultData(),...remote,...local};
-    merged.tasks=mergeByKey(local.tasks,remote.tasks,x=>x.id);merged.reports=mergeByKey(local.reports,remote.reports,x=>x.periodKey||x.date||x.id);merged.sessions=mergeByKey(local.sessions,remote.sessions,x=>x.id||x.at);
-    merged._deletedRecords=mergeByKey(local._deletedRecords,remote._deletedRecords,x=>x.entity_type+'::'+x.entity_id);
+    const taskMerge=mergeByKey(local.tasks,remote.tasks,x=>x.id,'task'),reportMerge=mergeByKey(local.reports,remote.reports,x=>x.periodKey||x.date||x.id,'report'),sessionMerge=mergeByKey(local.sessions,remote.sessions,x=>x.id||x.at,'session');
+    merged.tasks=taskMerge.records;merged.reports=reportMerge.records;merged.sessions=sessionMerge.records;
+    const deletedMerge=mergeByKey(local._deletedRecords,remote._deletedRecords,x=>x.entity_type+'::'+x.entity_id,'deletion');
+    merged._deletedRecords=deletedMerge.records;
+    const conflictMerge=mergeByKey(local._conflicts,remote._conflicts,x=>x.id,'conflict');
+    const allConflicts=[...(conflictMerge.records||[]),...taskMerge.conflicts,...reportMerge.conflicts,...sessionMerge.conflicts];
+    merged._conflicts=Array.from(new Map(allConflicts.map(x=>[x.id,x])).values());
     for(const tomb of merged._deletedRecords||[])if(tomb.entity_type==='task'){const time=new Date(tomb.updated_at||0).getTime();merged.tasks=merged.tasks.filter(t=>String(t.id)!==String(tomb.entity_id)||recordStamp(t)>time)}
     if(new Date(remote.settingsUpdatedAt||0).getTime()>new Date(local.settingsUpdatedAt||0).getTime()){merged.theme=remote.theme||'light';merged.wipLimit=remote.wipLimit||3;merged.settingsUpdatedAt=remote.settingsUpdatedAt}
     const ld=local.reviewDrafts||{},rd=remote.reviewDrafts||{},lt=local.reviewDraftsUpdatedAt||{},rt=remote.reviewDraftsUpdatedAt||{};
@@ -381,6 +402,19 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
     }
     delete merged.newsItems;delete merged.newsConfig;delete merged.newsLastFetchedAt;
     return merged;
+  }
+  async function writeGithubBackup(state,sha){
+    if(!sha)return true;
+    const c=getGithubConfig(),base='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/';
+    const backupPath='backups/workbench-'+sha+'.json';
+    const body={message:'Backup workbench cloud snapshot '+sha.slice(0,8),content:b64EncodeUtf8(JSON.stringify(state,null,2)),branch:c.branch};
+    try{await ghApi(base+backupPath.split('/').map(encodeURIComponent).join('/'),{method:'PUT',body:JSON.stringify(body)});return true}
+    catch(e){
+      if(e.status===422){
+        try{await ghApi(base+backupPath.split('/').map(encodeURIComponent).join('/')+'?ref='+encodeURIComponent(c.branch));return true}catch(check){throw e}
+      }
+      throw e;
+    }
   }
   async function writeGithubState(state,sha){const c=getGithubConfig(),path='/repos/'+encodeURIComponent(c.owner)+'/'+encodeURIComponent(c.repo)+'/contents/'+githubFilePath();const body={message:'Sync personal workbench data',content:b64EncodeUtf8(JSON.stringify(state,null,2)),branch:c.branch};if(sha)body.sha=sha;return ghApi(path,{method:'PUT',body:JSON.stringify(body)})}
   function persistMerged(){localStorage.setItem(KEY,JSON.stringify(data));if(data.theme==='dark')document.body.classList.add('dark');else document.body.classList.remove('dark');syncThemeLabel();render()}
@@ -405,6 +439,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
         persistMerged();
         if(!changed){complete=true;break}
         try{
+          await writeGithubBackup(remote.state,remote.sha);
           await writeGithubState(data,remote.sha);
           complete=true;
         }catch(e){
@@ -420,7 +455,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
       if(!complete&&lastConflict)throw lastConflict;
       updateGitHubStatus('success');
       const st=$('githubSyncStatus');
-      if(st)st.textContent='✓ 已连接私有仓库，数据已同步。已禁用读取缓存，并启用并发冲突重试。';
+      if(st){const n=(data._conflicts||[]).length;st.textContent='✓ 已连接私有仓库，数据已同步；云端覆盖前已创建快照备份。'+(n?' 检测并保留 '+n+' 条记录冲突版本，请勿直接清理备份。':' 当前没有检测到记录冲突。')}
       return true;
     }catch(e){
       updateGitHubStatus('error');
