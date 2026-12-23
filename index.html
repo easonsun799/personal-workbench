@@ -347,7 +347,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function save(){try{data.updatedAt=new Date().toISOString();localStorage.setItem(KEY,JSON.stringify(data));const label=document.querySelector('.cloud-label');if(label)label.textContent='● 本地已保存';scheduleGitHubSync()}catch(e){toast('浏览器存储空间不足，请导出备份')}}
 
   const GITHUB_TOKEN_KEY='personal_workbench_github_pat_v1';
-  let githubSyncTimer=null,githubPollTimer=null,githubSyncBusy=false,githubSyncAgain=false;
+  let githubSyncTimer=null,githubPollTimer=null,githubSyncBusy=false,githubSyncAgain=false,githubPullBusy=false;
   function getGithubToken(){return localStorage.getItem(GITHUB_TOKEN_KEY)||''}
   function getGithubConfig(){return data.githubSync||{owner:'easonsun799',repo:'personal-workbench-data',branch:'main',path:'data/workbench.json'}}
   function ghHeaders(body=false){const h={'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};const token=getGithubToken();if(token)h.Authorization='Bearer '+token;if(body)h['Content-Type']='application/json';return h}
@@ -435,7 +435,38 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   }
   function scheduleGitHubSync(){if(!getGithubToken())return;clearTimeout(githubSyncTimer);updateGitHubStatus('pending');githubSyncTimer=setTimeout(githubSyncNow,1300)}
   function updateGitHubStatus(state='idle'){const btn=$('githubSyncBtn'),label=$('.cloud-label'),ok=!!getGithubToken();if(btn)btn.textContent=state==='success'?'☁ GitHub 已同步':state==='pending'?'☁ 同步中…':state==='error'?'☁ 同步失败':'☁ GitHub 同步';if(label)label.textContent=ok?(state==='success'?'● GitHub 已同步':state==='pending'?'● 等待 GitHub 同步':'● GitHub 同步已配置'):'● 本地已保存'}
-  function startGithubPolling(){clearInterval(githubPollTimer);if(!getGithubToken())return;githubPollTimer=setInterval(()=>{if(document.visibilityState==='visible')githubSyncNow()},60000)}
+  async function githubPullNow(options={}){
+    if(!getGithubToken()||githubSyncBusy||githubPullBusy)return false;
+    githubPullBusy=true;
+    try{
+      const remote=await readGithubState();
+      if(!remote.state)throw new Error('云端数据文件不存在或格式不正确，已停止自动覆盖。');
+      const merged=mergeWorkbench(data,remote.state);
+      const changed=stableStringify(merged)!==stableStringify(data);
+      if(changed){data=merged;persistMerged()}
+      updateGitHubStatus('success');
+      const st=$('githubSyncStatus');
+      if(st&&options.showStatus)st.textContent='✓ 已从 GitHub 云端读取最新数据；本次只读取，没有写回云端。';
+      if(options.toast)toast(changed?'已从云端更新工作台':'工作台已是最新版本');
+      return true;
+    }catch(e){
+      updateGitHubStatus('error');
+      const st=$('githubSyncStatus');
+      if(st)st.textContent='云端读取失败：'+(e.message||'请检查网络、仓库和令牌权限')+'。本机数据仍保留，未向云端写入。';
+      if(options.toast)toast('云端读取失败：'+(e.message||'请检查连接'));
+      return false;
+    }finally{githubPullBusy=false}
+  }
+  function startGithubPolling(){
+    clearInterval(githubPollTimer);
+    if(!getGithubToken())return;
+    githubPollTimer=setInterval(()=>{if(document.visibilityState==='visible')githubPullNow()},30000);
+  }
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&getGithubToken())githubPullNow()});
+  window.addEventListener('storage',e=>{
+    if(e.key!==KEY||!e.newValue)return;
+    try{const other=JSON.parse(e.newValue);if(other&&Array.isArray(other.tasks)){data=mergeWorkbench(data,other);render()}}catch(err){}
+  });
   function openGitHubSyncSettings(){const c=getGithubConfig();$('githubRepoOwner').value=c.owner||'easonsun799';$('githubRepoName').value=c.repo||'personal-workbench-data';$('githubRepoBranch').value=c.branch||'main';$('githubDataPath').value=c.path||'data/workbench.json';$('githubFineToken').value='';$('githubSyncStatus').textContent=getGithubToken()?'本设备已保存 GitHub 令牌（不会回显显示）。填写新令牌可替换。':'尚未配置 GitHub 同步；当前只保存在本机浏览器。';showModal('githubSyncModal')}
   $('githubSyncBtn').addEventListener('click',openGitHubSyncSettings);
   $('githubConnectBtn').addEventListener('click',async()=>{
@@ -743,7 +774,7 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
   function syncThemeLabel(){const dark=document.body.classList.contains('dark');$('themeIcon').textContent=dark?'☼':'☾';$('themeLabel').textContent=dark?'浅色模式':'深色模式';$('themeBtn').title=dark?'切换到浅色主题':'切换到深色主题'}
   $('themeBtn').addEventListener('click',()=>{document.body.classList.toggle('dark');data.theme=document.body.classList.contains('dark')?'dark':'light';data.settingsUpdatedAt=new Date().toISOString();save();syncThemeLabel()});
   // Initial date / theme
-  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();startGithubPolling();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();
+  if(data.theme==='dark')document.body.classList.add('dark');syncThemeLabel();renderNewsBadge();renderNews();updateGitHubStatus();startGithubPolling();const d=new Date();$('todayLabel').textContent=`${d.getFullYear()}年${d.getMonth()+1}月${d.getDate()}日 · ${['星期日','星期一','星期二','星期三','星期四','星期五','星期六'][d.getDay()]}`;render();timerDraw();if(getGithubToken())githubPullNow();
 })();
 </script>
 </body>
