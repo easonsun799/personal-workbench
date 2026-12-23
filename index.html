@@ -446,8 +446,6 @@ body.dark .wisdom-btn{background:#26364d;border-color:#40516b;color:#c4d0e2}
   const uid=()=>`${Date.now().toString(36)}${Math.random().toString(36).slice(2,8)}`;
   const defaultData=()=>({tasks:[],reports:[],sessions:[],wipLimit:3,theme:'light',newsFilter:'all',dailyDigestState:{}});
   let data=load();let activeArea='all',activeFilter='all',activeView='board',activeQuadrant='all',searchTerm='';
-  renderDailyWisdom();
-
   const wisdomEntries=[
     {quote:'知人者智，自知者明。',source:'《道德经》第三十三章',school:'道',theme:'自我认知',summary:'了解别人是一种智慧，真正认识自己的能力、局限与欲望，才是更深的清醒。',idea:'老子把“知人”和“自知”区分开来。向外观察需要判断力，向内看见自己的偏见、动机和边界，则需要更诚实的自省。',caseText:'工作中，项目不顺时，先不急着归咎同事或环境。检查目标是否清楚、判断是否有证据、自己是否按计划执行。',practice:'今天遇到不顺时，先写下：哪些是事实，哪些是我的解释？我能改变的一个因素是什么？',caution:'自知不是自我否定，也不是把所有责任都揽到自己身上，而是准确地区分自己的责任与外部条件。'},
     {quote:'学而不思则罔，思而不学则殆。',source:'《论语·为政》',school:'儒',theme:'学习与思考',summary:'只学习而不思考，容易迷失；只凭空思考而不学习，也容易陷入危险。',idea:'孔子强调输入与加工必须结合。知识不能只堆积，也不能脱离事实空想；学习要经过理解、检验和应用。',caseText:'看完一篇运营方法论，不要只收藏。试着解释它解决什么问题、适用条件是什么，再用一个小实验验证。',practice:'今天学到一个观点后，用自己的话写出“它是什么、为什么成立、何时不适用”。',caution:'思考不等于反复纠结。好的思考最终应帮助你形成更清楚的判断或行动。'},
@@ -482,6 +480,7 @@ body.dark .wisdom-btn{background:#26364d;border-color:#40516b;color:#c4d0e2}
     $('dailyWisdom').classList.remove('expanded');
     $('wisdomToggle').textContent='展开深度解析 ↓';
   }
+  renderDailyWisdom();
   $('wisdomToggle').addEventListener('click',()=>{
     const card=$('dailyWisdom');card.classList.toggle('expanded');
     $('wisdomToggle').textContent=card.classList.contains('expanded')?'收起解析 ↑':'展开深度解析 ↓';
