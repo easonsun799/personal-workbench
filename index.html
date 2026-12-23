@@ -80,9 +80,6 @@ body.dark #cloudSyncBtn.cloud-warning{background:#4a3a27;color:#f1c77e;border-co
   body[data-active-view="quadrant"] .topbar .tabs,body[data-active-view="quadrant"] .topbar .stats,body[data-active-view="quadrant"] .topbar .timer,body[data-active-view="quadrant"] .topbar .header-actions,body[data-active-view="quadrant"] .topbar .top-spacer,
   body[data-active-view="list"] .topbar .tabs,body[data-active-view="list"] .topbar .stats,body[data-active-view="list"] .topbar .timer,body[data-active-view="list"] .topbar .header-actions,body[data-active-view="list"] .topbar .top-spacer{display:none}
   body[data-active-view="quadrant"] .topbar,body[data-active-view="list"] .topbar{min-height:0;padding-bottom:8px;border-bottom:0}
-  body[data-active-view="quadrant"] .actionbar,body[data-active-view="list"] .actionbar{display:none}
-  body[data-active-view="quadrant"] .toolbar .search,body[data-active-view="quadrant"] .toolbar .filters,body[data-active-view="quadrant"] .toolbar .toolbar-right,
-  body[data-active-view="list"] .toolbar .search,body[data-active-view="list"] .toolbar .filters,body[data-active-view="list"] .toolbar .toolbar-right{display:none}
   body[data-active-view="quadrant"] .toolbar,body[data-active-view="list"] .toolbar{padding:8px 0 12px}
   body[data-active-view="quadrant"] #quadrantBoard,body[data-active-view="list"] #listView{margin-top:0}
   .actionbar{flex-wrap:nowrap;overflow-x:auto;padding:10px 0 8px;scrollbar-width:thin}.actionbar .soft-btn,.actionbar .primary{flex:none}.actionbar-spacer{display:none}.quadrant-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.quadrant-card{min-height:88px;padding:10px}.quadrant-card b{right:10px;top:10px;font-size:18px}.quadrant-head{flex-wrap:wrap}.app{padding:12px}.topbar{gap:9px}.brand{min-width:auto}.brand-title{font-size:14px}.brand-date{font-size:10px}.tabs{order:3;width:100%;justify-content:space-between}.tab{flex:1;padding:8px 6px}.stats{order:2;margin-left:auto}.stat-pill{padding:7px 8px;font-size:10px}.stat-pill b{font-size:11px}.timer{order:4;width:100%;justify-content:space-between}.header-actions{order:5;margin-left:0;width:100%;overflow:auto}.toolbar{padding:12px 0}.search{width:100%;order:1}.view-switch{order:2}.filters{order:3}.toolbar-right{order:4;margin-left:0;width:100%;justify-content:space-between}.board{display:flex;overflow-x:auto;align-items:stretch;padding-bottom:8px;scroll-snap-type:x mandatory}.column{min-width:84vw;scroll-snap-align:start;min-height:350px}.list-view{overflow-x:auto}.list-view table{min-width:780px}.form-grid{grid-template-columns:1fr}.field.full{grid-column:auto}.modal{padding:18px}.review-stats{gap:6px}.review-stat{padding:9px}.review-stat b{font-size:17px}}
@@ -251,12 +248,11 @@ body.dark .github-sync-status,body.dark .github-sync-help{background:#202c40;col
 
 /* Mobile task board: four status lanes stacked vertically */
 @media(max-width:650px){
-  #board{display:flex!important;flex-direction:column;align-items:stretch;gap:10px}
+  #board{display:flex;flex-direction:column;align-items:stretch;gap:10px}
   #board .column{width:100%;min-width:0;max-width:none}
 }
 
 @media(max-width:650px){
-  #board,#quadrantBoard,#listView{scroll-margin-top:10px}
   #quadrantBoard{grid-template-columns:minmax(0,1fr);grid-template-rows:none;min-height:0}
   #listView{display:block}
   #listView table{min-width:700px}
