@@ -1,0 +1,44 @@
+name: Cleanup old workbench backups
+
+on:
+  schedule:
+    - cron: '20 4 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out full history
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Remove snapshots older than 30 days
+        shell: bash
+        run: |
+          set -euo pipefail
+          cutoff="$(date -u -d '30 days ago' +%s)"
+          removed=0
+
+          shopt -s nullglob
+          for file in backups/workbench-*.json; do
+            created_at="$(git log -1 --format=%ct -- "$file" || true)"
+            if [[ -n "$created_at" && "$created_at" -lt "$cutoff" ]]; then
+              git rm -- "$file"
+              removed=$((removed + 1))
+            fi
+          done
+
+          if (( removed > 0 )); then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git commit -m "chore: remove workbench snapshots older than 30 days"
+            git push
+            echo "Removed $removed backup snapshot(s)."
+          else
+            echo "No backup snapshots older than 30 days."
+          fi
